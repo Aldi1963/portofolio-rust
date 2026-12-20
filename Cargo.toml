@@ -1,0 +1,20 @@
+[package]
+name = "portofolio-rust"
+version = "1.0.0"
+edition = "2021"
+description = "Website portofolio ringan dalam Rust: satu binary, SQLite, tanpa framework berat"
+license = "MIT"
+
+[dependencies]
+tiny_http = "0.12"
+rusqlite = { version = "0.32", features = ["bundled"] }
+pulldown-cmark = "0.12"
+argon2 = "0.5"
+rand = "0.8"
+
+[profile.release]
+opt-level = 2
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"
