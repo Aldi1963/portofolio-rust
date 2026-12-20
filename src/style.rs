@@ -353,6 +353,8 @@ td .del{color:#f87171;background:none;border:none;cursor:pointer;font-family:var
   .admin-topbar button{background:none;border:none;color:#fff;cursor:pointer;padding:6px;display:flex}
   .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:998;opacity:0;visibility:hidden;transition:var(--transition)}
   .overlay.show{opacity:1;visibility:visible}
+  .admin-main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .admin-main th,.admin-main td{white-space:nowrap}
 }
 @media(max-width:768px){
   .burger{display:block}
