@@ -502,6 +502,151 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
     )
 }
 
+/// "2026-12-01" -> "Des 2026" (gaya badge tanggal repo PHP).
+fn short_date_id(d: &str) -> String {
+    const M: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    let parts: Vec<&str> = d.split('-').collect();
+    if parts.len() >= 2 {
+        if let Ok(m) = parts[1].parse::<usize>() {
+            if (1..=12).contains(&m) {
+                return format!("{} {}", M[m - 1], parts[0]);
+            }
+        }
+    }
+    d.to_string()
+}
+
+/// Escape lalu ubah **teks** menjadi <strong> (kata kunci ditebalkan).
+fn boldify(text: &str) -> String {
+    let e = esc(text);
+    let mut out = String::new();
+    let mut rest = e.as_str();
+    loop {
+        match rest.find("**") {
+            Some(i) => match rest[i + 2..].find("**") {
+                Some(j) => {
+                    out.push_str(&rest[..i]);
+                    out.push_str("<strong>");
+                    out.push_str(&rest[i + 2..i + 2 + j]);
+                    out.push_str("</strong>");
+                    rest = &rest[i + 2 + j + 2..];
+                }
+                None => {
+                    out.push_str(rest);
+                    break;
+                }
+            },
+            None => {
+                out.push_str(rest);
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Timeline pengalaman gaya repo PHP: spine + penanda berikon + kartu
+/// bertingkat (chip periode/jenis, judul bold, organisasi miring muted,
+/// deskripsi ber-kata-kunci, poin pencapaian, chip teknologi).
+/// Desktop zigzag mengelilingi spine tengah; HP spine kiri.
+fn timeline_html(experience: &[Row]) -> String {
+    experience
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            let typ = v_str(r, "type");
+            let (type_label, type_icon) = match typ.as_str() {
+                "education" => ("Pendidikan", "graduation-cap"),
+                "certification" => ("Sertifikasi", "award"),
+                _ => ("Pengalaman", "briefcase"),
+            };
+            let current = v_i64(r, "is_current") == 1;
+            let period = if current {
+                format!(
+                    "{} — <span class=\"badge-current\">Sekarang</span>",
+                    esc(&short_date_id(&v_str(r, "start_date")))
+                )
+            } else {
+                format!(
+                    "{} — {}",
+                    esc(&short_date_id(&v_str(r, "start_date"))),
+                    esc(&short_date_id(&v_str(r, "end_date")))
+                )
+            };
+            let org = {
+                let company = v_str(r, "company");
+                let loc = v_str(r, "location");
+                if company.is_empty() && loc.is_empty() {
+                    String::new()
+                } else {
+                    let loc_html = if loc.is_empty() {
+                        String::new()
+                    } else {
+                        format!("<span class=\"tl2-loc\">{} {}</span>", icon("map-pin", 13), esc(&loc))
+                    };
+                    format!(
+                        "<p class=\"tl2-org\">{} <em>{}</em>{}</p>",
+                        icon("building-2", 14),
+                        esc(&company),
+                        loc_html
+                    )
+                }
+            };
+            let desc = {
+                let d = v_str(r, "description");
+                if d.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!("<p class=\"tl2-desc\">{}</p>", boldify(&d))
+                }
+            };
+            let highlights: Vec<String> = v_str(r, "highlights")
+                .lines()
+                .map(|l| l.trim().trim_start_matches("- ").trim_start_matches("• ").trim().to_string())
+                .filter(|l| !l.is_empty())
+                .map(|l| format!("<li>{}<span>{}</span></li>", icon("circle-check", 16), boldify(&l)))
+                .collect();
+            let highlights_html = if highlights.is_empty() {
+                String::new()
+            } else {
+                format!("<ul class=\"tl2-points\">{}</ul>", highlights.join(""))
+            };
+            let techs: Vec<String> = v_str(r, "technologies")
+                .split(',')
+                .map(|t| t.trim().to_string())
+                .filter(|t| !t.is_empty())
+                .map(|t| crate::tech_icons::tech_chip(&t))
+                .collect();
+            let techs_html = if techs.is_empty() {
+                String::new()
+            } else {
+                format!("<div class=\"tl2-techs\">{}</div>", techs.join(""))
+            };
+            format!(
+                "<div class=\"tl2-item {side}\" data-type=\"{typ}\">\
+<div class=\"tl2-marker{cur}\">{marker_icon}</div>\
+<article class=\"tl2-card\">\
+<div class=\"tl2-head\"><span class=\"tl2-date\">{cal} {period}</span><span class=\"tl2-type badge-{typ}\">{type_label}</span></div>\
+<h3 class=\"tl2-title\">{title}</h3>{org}{desc}{highlights}{techs}\
+</article></div>",
+                side = if i % 2 == 0 { "left" } else { "right" },
+                typ = esc(&typ),
+                cur = if current { " current" } else { "" },
+                marker_icon = icon(type_icon, 15),
+                cal = icon("calendar", 14),
+                period = period,
+                type_label = type_label,
+                title = esc(&v_str(r, "title")),
+                org = org,
+                desc = desc,
+                highlights = highlights_html,
+                techs = techs_html,
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("")
+}
+
 pub fn about(conn: &Connection, s: &Settings) -> String {
     let skills = query_rows(
         conn,
@@ -543,7 +688,30 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
 </div></section>
 <section class="block"><div class="container">
 <div class="section-head"><div class="kicker">Perjalanan</div><h2>Pengalaman &amp; Pendidikan</h2></div>
-<div class="timeline">{timeline}</div>
+<div class="tl-tabs" role="tablist">
+<button class="tl-tab active" data-type="all" type="button">Semua</button>
+<button class="tl-tab" data-type="work" type="button">Pengalaman</button>
+<button class="tl-tab" data-type="education" type="button">Pendidikan</button>
+<button class="tl-tab" data-type="certification" type="button">Sertifikasi</button>
+</div>
+<div class="timeline2">{timeline}</div>
+<script>
+(function(){{
+  var tabs=document.querySelectorAll('.tl-tab');
+  tabs.forEach(function(t){{t.addEventListener('click',function(){{
+    tabs.forEach(function(x){{x.classList.remove('active')}});t.classList.add('active');
+    var f=t.getAttribute('data-type');
+    document.querySelectorAll('.tl2-item').forEach(function(it){{
+      it.style.display=(f==='all'||it.getAttribute('data-type')===f)?'':'none';
+    }});
+  }})}});
+  var items=document.querySelectorAll('.tl2-item');
+  if('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){{
+    var io=new IntersectionObserver(function(es){{es.forEach(function(e){{if(e.isIntersecting){{e.target.classList.add('in');io.unobserve(e.target)}}}})}},{{threshold:.12}});
+    items.forEach(function(it,i){{it.style.transitionDelay=(i%3)*90+'ms';io.observe(it)}});
+  }}else{{items.forEach(function(it){{it.classList.add('in')}})}}
+}})();
+</script>
 </div></section>"#,
         avatar = avatar_html,
         name = esc(setting(s, "owner_name", "Aldi")),
@@ -566,30 +734,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
             })
             .collect::<Vec<_>>()
             .join(""),
-        timeline = experience
-            .iter()
-            .map(|r| {
-                let end = if v_i64(r, "is_current") == 1 {
-                    "Sekarang".to_string()
-                } else {
-                    format_date_id(&v_str(r, "end_date"))
-                };
-                format!(
-                    "<div class=\"tl-item\"><div class=\"when\">{} — {}</div><h3>{}</h3><div class=\"where\">{}{}</div><p>{}</p></div>",
-                    esc(&format_date_id(&v_str(r, "start_date"))),
-                    esc(&end),
-                    esc(&v_str(r, "title")),
-                    esc(&v_str(r, "company")),
-                    if v_str(r, "location").is_empty() {
-                        String::new()
-                    } else {
-                        format!(" · {}", esc(&v_str(r, "location")))
-                    },
-                    esc(&v_str(r, "description"))
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(""),
+        timeline = timeline_html(&experience),
     );
     layout(s, "Tentang", setting(s, "owner_bio", ""), "about", &body)
 }
@@ -793,7 +938,7 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
     let features = {
         let items: Vec<String> = v_str(&row, "features")
             .lines()
-            .map(|l| l.trim().trim_start_matches(['-', '•', '*']).trim().to_string())
+            .map(|l| l.trim().trim_start_matches("- ").trim_start_matches("• ").trim().to_string())
             .filter(|l| !l.is_empty())
             .map(|l| format!("<li>{}<span>{}</span></li>", icon("circle-check", 18), esc(&l)))
             .collect();
@@ -812,31 +957,42 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
         }
     };
 
-    // --- 4. Galeri screenshot ---
+    // --- 4. Galeri screenshot (pola repo PHP: gambar utama + thumbnail) ---
     let gallery = {
-        let imgs: Vec<String> = v_str(&row, "gallery")
+        let srcs: Vec<String> = v_str(&row, "gallery")
             .lines()
             .flat_map(|l| l.split(','))
             .map(|l| l.trim().to_string())
             .filter(|l| !l.is_empty())
             .take(4)
-            .enumerate()
-            .map(|(i, src)| {
-                format!(
-                    "<figure class=\"gal-item\"><img src=\"{}\" alt=\"{} — tangkapan layar {}\" loading=\"lazy\"></figure>",
-                    esc(&src),
-                    esc(&title),
-                    i + 1
-                )
-            })
             .collect();
-        if imgs.is_empty() {
+        if srcs.is_empty() {
             String::new()
         } else {
+            let thumbs: Vec<String> = srcs
+                .iter()
+                .enumerate()
+                .map(|(i, src)| {
+                    format!(
+                        "<button class=\"gal-thumb{}\" type=\"button\" data-src=\"{}\" aria-label=\"Tangkapan layar {}\"><img src=\"{}\" alt=\"\" loading=\"lazy\"></button>",
+                        if i == 0 { " active" } else { "" },
+                        esc(src),
+                        i + 1,
+                        esc(src)
+                    )
+                })
+                .collect();
             case_section(
                 "Galeri",
                 "Tangkapan Layar",
-                &format!("<div class=\"gal-strip\">{}</div>", imgs.join("")),
+                &format!(
+                    "<div class=\"gal-main\"><img id=\"galMain\" src=\"{}\" alt=\"{} — tangkapan layar 1\"></div>\
+<div class=\"gal-thumbs\">{}</div>\
+<script>(function(){{var m=document.getElementById('galMain');document.querySelectorAll('.gal-thumb').forEach(function(t){{t.addEventListener('click',function(){{m.src=t.getAttribute('data-src');document.querySelectorAll('.gal-thumb').forEach(function(x){{x.classList.remove('active')}});t.classList.add('active')}})}})}})();</script>",
+                    esc(&srcs[0]),
+                    esc(&title),
+                    thumbs.join("")
+                ),
             )
         }
     };
@@ -966,7 +1122,7 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
 
     let body = format!(
         r#"<section class="block case-top"><div class="container">
-<a class="back-link" href="/portfolio">{back} Kembali ke Portofolio</a>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Beranda</a><span class="sep">{chev}</span><a href="/portfolio">Portofolio</a><span class="sep">{chev}</span><span class="current">{title}</span></nav>
 {case_head}
 {info_bar}
 <article class="case-body">
@@ -983,7 +1139,8 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
 {related}
 {cta}
 </div></section>"#,
-        back = icon("arrow-left", 16),
+        chev = icon("chevron-right", 14),
+        title = esc(&title),
         case_head = case_head,
         info_bar = info_bar,
         summary = summary,

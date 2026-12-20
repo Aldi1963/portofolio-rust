@@ -569,6 +569,66 @@ html[data-theme="light"] .login-back{color:#0052cc}
   .skill-rows{grid-template-columns:1fr 1fr}
   .skill-row:nth-last-child(2):nth-child(odd){border-bottom:none}
 }
+
+/* ===== Timeline pengalaman (pola repo PHP portofolio-) ===== */
+.tl-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:40px;flex-wrap:wrap}
+.tl-tab{padding:8px 20px;background:var(--glass);border:1px solid var(--glass-border);border-radius:50px;color:var(--text2);font-size:.85rem;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font);min-height:44px}
+.tl-tab.active,.tl-tab:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.timeline2{position:relative;max-width:800px;margin:0 auto;padding-left:44px}
+.timeline2::before{content:'';position:absolute;left:16px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--accent),var(--border))}
+.tl2-item{position:relative;margin-bottom:26px;opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
+.tl2-item.in{opacity:1;transform:none}
+.tl2-marker{position:absolute;left:-44px;top:20px;width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;z-index:2;border:3px solid var(--bg);box-shadow:0 4px 14px rgba(255,107,0,.35)}
+.tl2-marker.current::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--accent);opacity:.55;animation:tlpulse 1.8s ease-out infinite}
+@keyframes tlpulse{0%{transform:scale(.7);opacity:.6}100%{transform:scale(1.25);opacity:0}}
+.tl2-card{padding:22px 24px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);transition:var(--transition)}
+.tl2-card:hover{transform:translateX(5px);border-color:var(--accent)}
+.tl2-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.tl2-date{font-size:.8rem;color:var(--text2);display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.badge-current{background:var(--success);color:#fff;padding:2px 9px;border-radius:10px;font-size:.7rem;font-weight:700}
+.tl2-type{font-size:.7rem;padding:3px 11px;border-radius:10px;font-weight:700}
+.tl2-type.badge-work{background:rgba(255,107,0,.16);color:var(--accent)}
+.tl2-type.badge-education{background:rgba(16,185,129,.18);color:var(--success)}
+.tl2-type.badge-certification{background:rgba(245,158,11,.18);color:var(--warning)}
+.tl2-title{font-size:1.08rem;font-weight:700;margin-bottom:5px;color:var(--text);line-height:1.35}
+.tl2-org{font-size:.86rem;color:var(--text2);margin-bottom:9px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tl2-org em{font-style:italic;font-weight:500}
+.tl2-loc{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}
+.tl2-desc{font-size:.9rem;color:var(--text2);line-height:1.75}
+.tl2-desc strong{color:var(--text);font-weight:700}
+.tl2-points{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.tl2-points li{display:flex;gap:8px;align-items:flex-start;font-size:.87rem;color:var(--text2)}
+.tl2-points li .ic{color:var(--accent);margin-top:3px}
+.tl2-points strong{color:var(--text)}
+.tl2-techs{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+@media(min-width:900px){
+  .timeline2{max-width:980px;padding-left:0}
+  .timeline2::before{left:50%;margin-left:-1px}
+  .tl2-item{width:calc(50% - 38px);margin-bottom:34px}
+  .tl2-item.left{margin-right:auto}
+  .tl2-item.right{margin-left:auto}
+  .tl2-item.left .tl2-marker{left:auto;right:-55px}
+  .tl2-item.right .tl2-marker{left:-55px}
+  .tl2-item.left .tl2-card:hover{transform:translateX(-5px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .tl2-item{opacity:1;transform:none;transition:none}
+  .tl2-marker.current::after{animation:none}
+}
+
+/* ===== Breadcrumb + galeri thumbnail (pola repo PHP) ===== */
+.breadcrumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.88rem;margin-bottom:18px;color:var(--muted)}
+.breadcrumb a{font-weight:600}
+.breadcrumb .sep{display:inline-flex;color:var(--muted)}
+.breadcrumb .current{color:var(--text);font-weight:600}
+.gal-main{border-radius:var(--radius);overflow:hidden;border:1px solid var(--glass-border);background:var(--bg3)}
+.gal-main img{width:100%;height:440px;object-fit:contain}
+.gal-thumbs{display:flex;gap:10px;margin-top:12px;overflow-x:auto;padding-bottom:6px}
+.gal-thumb{flex:0 0 92px;height:64px;padding:0;border:2px solid var(--glass-border);border-radius:10px;overflow:hidden;background:var(--bg3);cursor:pointer;transition:var(--transition)}
+.gal-thumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.gal-thumb.active{border-color:var(--accent)}
+.gal-thumb:hover{border-color:var(--accent-light)}
+@media(max-width:640px){.gal-main img{height:380px}}
 "#;
 
 pub const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#ff6b00"/><text x="50" y="70" font-size="58" font-family="Arial,sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">A</text></svg>"##;

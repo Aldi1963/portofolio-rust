@@ -253,6 +253,8 @@ CREATE TABLE IF NOT EXISTS experience (
     end_date TEXT,
     is_current INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
+    highlights TEXT NOT NULL DEFAULT '',
+    technologies TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS faqs (
@@ -288,6 +290,19 @@ fn migrate(conn: &Connection) {
         if !existing.iter().any(|c| c == col) {
             conn.execute(
                 &format!("ALTER TABLE projects ADD COLUMN {} TEXT NOT NULL DEFAULT ''", col),
+                [],
+            )
+            .ok();
+        }
+    }
+    let exp_cols: Vec<String> = query_rows(conn, "PRAGMA table_info(experience)", &[])
+        .iter()
+        .map(|r| v_str(r, "name"))
+        .collect();
+    for col in ["highlights", "technologies"] {
+        if !exp_cols.iter().any(|c| c == col) {
+            conn.execute(
+                &format!("ALTER TABLE experience ADD COLUMN {} TEXT NOT NULL DEFAULT ''", col),
                 [],
             )
             .ok();
