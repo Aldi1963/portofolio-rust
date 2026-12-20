@@ -92,6 +92,63 @@ pub fn tech_chip(name: &str) -> String {
     }
 }
 
+/// Peran satu baris untuk teknologi di halaman detail proyek.
+/// None berarti tampilkan nama saja (fallback jujur).
+pub fn tech_role(name: &str) -> Option<&'static str> {
+    Some(match name.trim().to_lowercase().as_str() {
+        "3proxy" => "Proxy server",
+        "android" => "Platform mobile",
+        "blackbox" => "Engine virtualisasi",
+        "blade" => "Template Laravel",
+        "cloudflare" => "DNS & CDN",
+        "digiflazz api" => "PPOB & top-up game",
+        "docker" => "Kontainer & deploy",
+        "drizzle orm" => "ORM database",
+        "express" => "API Node.js",
+        "flask" => "API Python",
+        "go" => "Backend & layanan",
+        "go fiber" => "Backend API",
+        "gunicorn" => "Server aplikasi",
+        "hmac webhook" => "Webhook terverifikasi",
+        "java" => "Bahasa Android",
+        "javascript" => "Bahasa web",
+        "jetpack compose" => "UI Android",
+        "kotlin" => "Bahasa Android",
+        "laravel" => "Framework backend",
+        "linux" => "Sistem operasi server",
+        "mini app" => "Mini App Telegram",
+        "mysql" => "Database utama",
+        "networking" => "Jaringan",
+        "next.js" => "Frontend & SSR",
+        "nginx" => "Reverse proxy",
+        "node.js" => "Runtime server",
+        "php" => "Backend web",
+        "postgresql" => "Database",
+        "python" => "Backend & bot",
+        "qris" => "Pembayaran QRIS",
+        "react" => "UI web",
+        "realtime polling" => "Pembaruan real-time",
+        "redis" => "Cache & antrean",
+        "rest api" => "Antarmuka API",
+        "rust" => "Binary utama",
+        "smtp" => "Pengiriman email",
+        "sqlite" => "Database tertanam",
+        "systemd" => "Manajemen service",
+        "tailwind css" => "Styling",
+        "telegram bot api" => "Kanal bot Telegram",
+        "tiny_http" => "Server HTTP Rust",
+        "typescript" => "Bahasa frontend",
+        "vps" => "Server hosting",
+        "web" => "Aplikasi web",
+        "web 3d" => "Visualisasi 3D",
+        "web app" => "Aplikasi web",
+        "web player" => "Pemutar video web",
+        "websocket" => "Komunikasi real-time",
+        "whatsapp web" => "Koneksi WhatsApp",
+        _ => return None,
+    })
+}
+
 /// Ikon-ikon untuk nama skill gabungan (mis. "PHP / Laravel").
 pub fn skill_icons(name: &str, size: u32) -> String {
     name.split(|c| c == '/' || c == '&')

@@ -135,6 +135,13 @@ CREATE TABLE IF NOT EXISTS projects (
     technologies TEXT,
     client_name TEXT,
     project_date TEXT,
+    role TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT '',
+    problem TEXT NOT NULL DEFAULT '',
+    solution TEXT NOT NULL DEFAULT '',
+    features TEXT NOT NULL DEFAULT '',
+    results TEXT NOT NULL DEFAULT '',
+    gallery TEXT NOT NULL DEFAULT '',
     is_featured INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0,
@@ -265,8 +272,27 @@ pub fn open(path: &str) -> Db {
     )
     .ok();
     conn.execute_batch(SCHEMA).expect("gagal membuat skema");
+    migrate(&conn);
     seed(&conn);
     Db(Mutex::new(conn))
+}
+
+/// Migrasi aditif: tambah kolom studi kasus proyek bila belum ada.
+/// Kolom baru selalu berdefault kosong agar data lama tetap tampil rapi.
+fn migrate(conn: &Connection) {
+    let existing: Vec<String> = query_rows(conn, "PRAGMA table_info(projects)", &[])
+        .iter()
+        .map(|r| v_str(r, "name"))
+        .collect();
+    for col in ["role", "status", "problem", "solution", "features", "results", "gallery"] {
+        if !existing.iter().any(|c| c == col) {
+            conn.execute(
+                &format!("ALTER TABLE projects ADD COLUMN {} TEXT NOT NULL DEFAULT ''", col),
+                [],
+            )
+            .ok();
+        }
+    }
 }
 
 fn seed(conn: &Connection) {

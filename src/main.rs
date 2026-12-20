@@ -275,7 +275,7 @@ fn route(db: &Db, ctx: &Ctx) -> Resp {
             if !is_post {
                 if let Some(slug) = path.strip_prefix("/portfolio/") {
                     if !slug.is_empty() && !slug.contains('/') {
-                        if let Some(page) = views::portfolio_detail(&conn, &settings, slug) {
+                        if let Some(page) = views::portfolio_detail(&conn, &settings, slug, &ctx.base_url()) {
                             return Resp::html(page);
                         }
                     }
