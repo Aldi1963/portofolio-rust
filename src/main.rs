@@ -1,6 +1,7 @@
 mod admin;
 mod auth;
 mod db;
+mod icons;
 mod style;
 mod util;
 mod views;
@@ -388,7 +389,7 @@ fn newsletter_submit(
             params![email],
         )
         .ok();
-        "Terima kasih sudah berlangganan newsletter! 📬"
+        "Terima kasih sudah berlangganan newsletter!"
     } else {
         "Alamat email tidak valid."
     };

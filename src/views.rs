@@ -2,6 +2,7 @@ use rusqlite::Connection;
 use std::collections::HashMap;
 
 use crate::db::{query_one, query_rows, setting, v_f64, v_i64, v_str, Row};
+use crate::icons::{has_icon, icon, icon_filled};
 use crate::util::{esc, excerpt, format_date_id, render_content, rupiah};
 
 pub type Settings = HashMap<String, String>;
@@ -20,9 +21,10 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
         String::new()
     } else {
         format!(
-            "<a class=\"wa-float\" href=\"https://wa.me/{}?text={}\" target=\"_blank\" rel=\"noopener\" aria-label=\"Chat WhatsApp\">💬</a>",
+            "<a class=\"wa-float\" href=\"https://wa.me/{}?text={}\" target=\"_blank\" rel=\"noopener\" aria-label=\"Chat WhatsApp\">{}</a>",
             esc(wa),
-            esc(&wa_msg.replace(' ', "%20"))
+            esc(&wa_msg.replace(' ', "%20")),
+            icon("message-circle", 27)
         )
     };
     let socials = [
@@ -65,11 +67,11 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
 <body>
 <header class="nav"><div class="container nav-inner">
 <a class="logo" href="/">{owner}<span>.</span></a>
-<button class="burger" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Menu">☰</button>
+<button class="burger" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Menu">{burger}</button>
 <nav class="menu" id="menu">
 {nav}
 </nav>
-<button class="theme-btn" onclick="toggleTheme()" aria-label="Ganti tema">🌓</button>
+<button class="theme-btn" onclick="toggleTheme()" aria-label="Ganti tema"><span class="ic-moon">{moon}</span><span class="ic-sun">{sun}</span></button>
 </div></header>
 <main>{body}</main>
 <footer class="site"><div class="container">
@@ -94,7 +96,7 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
 </div>
 <div class="foot-bottom">
 <span>{footer}</span>
-<span>Dibangun dengan 🦀 Rust — satu binary ringan.</span>
+<span>{zap} Dibangun dengan Rust — satu binary ringan.</span>
 </div>
 </div></footer>
 {wa_float}
@@ -120,14 +122,18 @@ function toggleTheme(){{var h=document.documentElement;var t=h.dataset.theme==='
         socials = socials,
         footer = esc(setting(s, "footer_text", "")),
         wa_float = wa_float,
+        burger = icon("menu", 24),
+        moon = icon("moon", 19),
+        sun = icon("sun", 19),
+        zap = icon("zap", 14),
         body = body,
     )
 }
 
-fn thumb(row: &Row, emoji: &str) -> String {
+fn thumb(row: &Row, icon_name: &str) -> String {
     let t = v_str(row, "thumbnail");
     if t.is_empty() {
-        format!("<div class=\"thumb\">{}</div>", emoji)
+        format!("<div class=\"thumb\">{}</div>", icon(icon_name, 54))
     } else {
         format!(
             "<div class=\"thumb\"><img src=\"{}\" alt=\"{}\" loading=\"lazy\"></div>",
@@ -157,9 +163,9 @@ pub fn project_card(row: &Row) -> String {
 <h3><a href="/portfolio/{slug}">{title}</a></h3>
 <p>{desc}</p>
 <div>{techs}</div>
-<div class="meta"><span>👁 {views}</span><a href="/portfolio/{slug}">Lihat detail →</a></div>
+<div class="meta"><span>{eye} {views}</span><a href="/portfolio/{slug}">Lihat detail {arrow}</a></div>
 </div></article>"#,
-        thumb = thumb(row, "🧡"),
+        thumb = thumb(row, "folder-git-2"),
         cat = cat_html,
         slug = esc(&v_str(row, "slug")),
         title = esc(&v_str(row, "title")),
@@ -176,6 +182,8 @@ pub fn project_card(row: &Row) -> String {
         )),
         techs = techs,
         views = v_i64(row, "views"),
+        eye = icon("eye", 15),
+        arrow = icon("arrow-right", 15),
     )
 }
 
@@ -191,9 +199,9 @@ pub fn blog_card(row: &Row) -> String {
 {cat}
 <h3><a href="/blog/{slug}">{title}</a></h3>
 <p>{desc}</p>
-<div class="meta"><span>📅 {date}</span><span>👁 {views}</span></div>
+<div class="meta"><span>{cal} {date}</span><span>{eye} {views}</span></div>
 </div></article>"#,
-        thumb = thumb(row, "✍️"),
+        thumb = thumb(row, "newspaper"),
         cat = cat_html,
         slug = esc(&v_str(row, "slug")),
         title = esc(&v_str(row, "title")),
@@ -210,6 +218,8 @@ pub fn blog_card(row: &Row) -> String {
         )),
         date = esc(&format_date_id(&v_str(row, "published_at"))),
         views = v_i64(row, "views"),
+        cal = icon("calendar", 15),
+        eye = icon("eye", 15),
     )
 }
 
@@ -339,8 +349,9 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         testimonials = testimonials
             .iter()
             .map(|r| {
-                let stars = "★".repeat(v_i64(r, "rating").clamp(0, 5) as usize)
-                    + &"☆".repeat((5 - v_i64(r, "rating").clamp(0, 5)) as usize);
+                let rating = v_i64(r, "rating").clamp(0, 5);
+                let stars = icon_filled("star", 16).repeat(rating as usize)
+                    + &icon("star", 16).repeat((5 - rating) as usize);
                 format!(
                     "<article class=\"card testi\"><div class=\"stars\">{}</div><p>“{}”</p><div class=\"who\"><b>{}</b><span>{}{}</span></div></article>",
                     stars,
@@ -399,8 +410,8 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
 <section class="block"><div class="container">
 <div class="article"><p class="prose">{bio}</p>
 <div class="grid two mt">
-<div class="info-card"><h3>📧 Email</h3><p>{email}</p></div>
-<div class="info-card"><h3>📍 Lokasi</h3><p>{address}</p></div>
+<div class="info-card"><h3>{mail} Email</h3><p>{email}</p></div>
+<div class="info-card"><h3>{pin} Lokasi</h3><p>{address}</p></div>
 </div></div>
 </div></section>
 <section class="block soft"><div class="container">
@@ -417,6 +428,8 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
         bio = esc(setting(s, "owner_bio", "")),
         email = esc(setting(s, "owner_email", "")),
         address = esc(setting(s, "owner_address", "")),
+        mail = icon("mail", 20),
+        pin = icon("map-pin", 20),
         skills = skills
             .iter()
             .map(|r| {
@@ -556,11 +569,11 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<S
     };
     let body = format!(
         r#"<section class="block"><div class="container"><article class="article">
-<a href="/portfolio">← Kembali ke Portofolio</a>
+<a href="/portfolio">{back} Kembali ke Portofolio</a>
 <h1>{title}</h1>
 <div class="meta">
 {cat}
-<span>📅 {date}</span><span>👁 {views} kali dilihat</span>{client}
+<span>{cal} {date}</span><span>{eye} {views} kali dilihat</span>{client}
 </div>
 {thumb}
 <div class="prose">{desc}</div>
@@ -578,12 +591,15 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<S
         client = if v_str(&row, "client_name").is_empty() {
             String::new()
         } else {
-            format!("<span>🤝 {}</span>", esc(&v_str(&row, "client_name")))
+            format!("<span>{} {}</span>", icon("handshake", 15), esc(&v_str(&row, "client_name")))
         },
         thumb = thumb_html,
         desc = render_content(&v_str(&row, "description")),
         techs = techs,
         links = links,
+        back = icon("arrow-left", 16),
+        cal = icon("calendar", 15),
+        eye = icon("eye", 15),
     );
     Some(layout(
         s,
@@ -702,9 +718,9 @@ pub fn blog_detail(conn: &Connection, s: &Settings, slug: &str, flash: &str) -> 
     };
     let body = format!(
         r#"<section class="block"><div class="container"><article class="article">
-<a href="/blog">← Kembali ke Blog</a>
+<a href="/blog">{back} Kembali ke Blog</a>
 <h1>{title}</h1>
-<div class="meta">{cat}<span>📅 {date}</span><span>👁 {views} kali dibaca</span></div>
+<div class="meta">{cat}<span>{cal} {date}</span><span>{eye} {views} kali dibaca</span></div>
 {thumb}
 <div class="prose">{content}</div>
 <div class="mt">{tags}</div>
@@ -739,6 +755,9 @@ pub fn blog_detail(conn: &Connection, s: &Settings, slug: &str, flash: &str) -> 
         flash = flash_html,
         comments = comments_html,
         slug = esc(slug),
+        back = icon("arrow-left", 16),
+        cal = icon("calendar", 15),
+        eye = icon("eye", 15),
     );
     Some(layout(
         s,
@@ -779,6 +798,11 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
             } else {
                 "<div class=\"price\">Hubungi saya</div>".to_string()
             };
+            let badge = if v_i64(r, "is_popular") == 1 {
+                format!("<span class=\"chip badge\">{} Populer</span>", icon_filled("star", 13))
+            } else {
+                String::new()
+            };
             format!(
                 r#"<article class="card service{popular}">{badge}
 <div class="icon">{icon}</div>
@@ -789,19 +813,17 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
 <a class="btn{btn_ghost}" href="/contact?subjek={subject}">Pesan Layanan</a>
 </article>"#,
                 popular = if v_i64(r, "is_popular") == 1 { " popular" } else { "" },
-                badge = if v_i64(r, "is_popular") == 1 {
-                    "<span class=\"chip badge\">⭐ Populer</span>"
-                } else {
-                    ""
-                },
-                icon = esc(&{
+                badge = badge,
+                icon = {
                     let i = v_str(r, "icon");
-                    if i.is_empty() || i.starts_with("fa") {
-                        "💻".to_string()
+                    if has_icon(&i) {
+                        icon(&i, 38)
+                    } else if i.is_empty() || i.starts_with("fa") {
+                        icon("code", 38)
                     } else {
-                        i
+                        esc(&i)
                     }
-                }),
+                },
                 title = esc(&v_str(r, "title")),
                 desc = esc(&v_str(r, "description")),
                 price = price_html,
@@ -850,7 +872,8 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
         String::new()
     } else {
         format!(
-            "<div class=\"info-card\"><h3>💬 WhatsApp</h3><p><a href=\"https://wa.me/{}\" target=\"_blank\" rel=\"noopener\">+{}</a></p></div>",
+            "<div class=\"info-card\"><h3>{} WhatsApp</h3><p><a href=\"https://wa.me/{}\" target=\"_blank\" rel=\"noopener\">+{}</a></p></div>",
+            icon("message-circle", 20),
             esc(wa),
             esc(wa)
         )
@@ -861,9 +884,9 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
 </div></section>
 <section class="block"><div class="container"><div class="contact-grid">
 <div>
-<div class="info-card"><h3>📧 Email</h3><p>{email}</p></div>
-<div class="info-card"><h3>📞 Telepon</h3><p>{phone}</p></div>
-<div class="info-card"><h3>📍 Alamat</h3><p>{address}</p></div>
+<div class="info-card"><h3>{mail} Email</h3><p>{email}</p></div>
+<div class="info-card"><h3>{phone_ic} Telepon</h3><p>{phone}</p></div>
+<div class="info-card"><h3>{pin} Alamat</h3><p>{address}</p></div>
 {wa_card}
 </div>
 <div class="panel">
@@ -887,27 +910,36 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
         wa_card = wa_card,
         flash = flash_html,
         subject = esc(subject),
+        mail = icon("mail", 20),
+        phone_ic = icon("phone", 20),
+        pin = icon("map-pin", 20),
     );
     layout(s, "Kontak", "Hubungi saya", "contact", &body)
 }
 
 pub fn not_found(s: &Settings) -> String {
-    let body = r#"<section class="block"><div class="container center">
-<div style="font-size:5rem">🧭</div>
+    let body = format!(
+        r#"<section class="block"><div class="container center">
+<div style="color:var(--orange)">{compass}</div>
 <h1 style="font-size:2.6rem;margin:10px 0">404 — Halaman Tidak Ditemukan</h1>
 <p style="color:var(--muted);margin-bottom:26px">Halaman yang Anda cari tidak ada atau sudah dipindahkan.</p>
 <a class="btn" href="/">Kembali ke Beranda</a>
-</div></section>"#;
-    layout(s, "404", "Halaman tidak ditemukan", "", body)
+</div></section>"#,
+        compass = icon("compass", 84)
+    );
+    layout(s, "404", "Halaman tidak ditemukan", "", &body)
 }
 
 pub fn maintenance(s: &Settings) -> String {
-    let body = r#"<section class="block"><div class="container center">
-<div style="font-size:5rem">🛠️</div>
+    let body = format!(
+        r#"<section class="block"><div class="container center">
+<div style="color:var(--orange)">{construction}</div>
 <h1 style="font-size:2.4rem;margin:10px 0">Sedang Maintenance</h1>
 <p style="color:var(--muted)">Website sedang dalam perawatan. Silakan kembali lagi nanti.</p>
-</div></section>"#;
-    layout(s, "Maintenance", "Sedang maintenance", "", body)
+</div></section>"#,
+        construction = icon("construction", 84)
+    );
+    layout(s, "Maintenance", "Sedang maintenance", "", &body)
 }
 
 pub fn sitemap_xml(conn: &Connection, base: &str) -> String {

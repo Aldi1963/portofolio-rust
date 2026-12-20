@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS services (
     title TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
     description TEXT NOT NULL DEFAULT '',
-    icon TEXT DEFAULT '💻',
+    icon TEXT DEFAULT 'code',
     price REAL,
     price_unit TEXT DEFAULT 'project',
     features TEXT,
@@ -363,10 +363,10 @@ INSERT OR IGNORE INTO experience (title, company, location, description, type, s
 ('AWS Certified Developer', 'Amazon Web Services', 'Online', 'Associate level certification for cloud development.', 'certification', '2023-06-01', '2026-06-01', 0, 5);
 
 INSERT OR IGNORE INTO services (title, slug, description, icon, price, price_unit, features, is_popular, sort_order) VALUES
-('Web Development', 'web-development', 'Custom website development with modern technologies, responsive design, and optimized performance.', '💻', 5000000, 'project', 'Responsive Design,SEO Optimized,Fast Loading,CMS Integration,1 Month Support', 0, 1),
-('Full Stack Application', 'full-stack-application', 'Complete web application development from frontend to backend with database design and API development.', '🧩', 15000000, 'project', 'Custom Architecture,API Development,Database Design,Admin Panel,3 Months Support,Source Code', 1, 2),
-('UI/UX Design', 'ui-ux-design', 'Modern and intuitive user interface design with user experience research and prototyping.', '🎨', 3000000, 'project', 'Wireframing,Prototyping,User Research,Design System,Figma Source File', 0, 3),
-('Maintenance & Support', 'maintenance-support', 'Ongoing website maintenance, updates, bug fixes, and performance optimization.', '🛠️', 2000000, 'month', 'Bug Fixes,Security Updates,Performance Monitoring,Weekly Backups,Priority Support', 0, 4);
+('Web Development', 'web-development', 'Custom website development with modern technologies, responsive design, and optimized performance.', 'code', 5000000, 'project', 'Responsive Design,SEO Optimized,Fast Loading,CMS Integration,1 Month Support', 0, 1),
+('Full Stack Application', 'full-stack-application', 'Complete web application development from frontend to backend with database design and API development.', 'layers', 15000000, 'project', 'Custom Architecture,API Development,Database Design,Admin Panel,3 Months Support,Source Code', 1, 2),
+('UI/UX Design', 'ui-ux-design', 'Modern and intuitive user interface design with user experience research and prototyping.', 'palette', 3000000, 'project', 'Wireframing,Prototyping,User Research,Design System,Figma Source File', 0, 3),
+('Maintenance & Support', 'maintenance-support', 'Ongoing website maintenance, updates, bug fixes, and performance optimization.', 'wrench', 2000000, 'month', 'Bug Fixes,Security Updates,Performance Monitoring,Weekly Backups,Priority Support', 0, 4);
 
 INSERT OR IGNORE INTO testimonials (client_name, client_position, client_company, content, rating, sort_order) VALUES
 ('Budi Santoso', 'CEO', 'TechVenture ID', 'Exceptional developer! Delivered our e-commerce platform ahead of schedule with outstanding quality. The code is clean, well-documented, and the performance is incredible.', 5, 1),

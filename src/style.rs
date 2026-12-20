@@ -25,6 +25,14 @@ img{max-width:100%;display:block}
 .btn.danger{background:#dc2626;border-color:#dc2626}
 .btn.danger:hover{background:#b91c1c;border-color:#b91c1c}
 .chip{display:inline-block;background:var(--orange-soft);color:var(--orange-dark);padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600}
+.ic{display:inline-block;vertical-align:-3px;flex:none}
+.card .chip{align-self:flex-start}
+.unread-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2563eb;margin-right:6px;vertical-align:1px}
+.ic-sun{display:none}
+html[data-theme="dark"] .ic-sun{display:inline-block}
+html[data-theme="dark"] .ic-moon{display:none}
+.admin-side a{display:flex;align-items:center;gap:10px}
+.info-card h3 .ic{color:var(--orange);vertical-align:-4px}
 .tag{display:inline-block;background:var(--bg-soft);border:1px solid var(--border);color:var(--muted);padding:2px 10px;border-radius:999px;font-size:.78rem;margin:2px 2px 2px 0}
 
 /* nav */
@@ -73,7 +81,7 @@ section.block.soft{background:var(--bg-soft)}
 @media(max-width:600px){.grid,.grid.two{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .18s}
 .card:hover{transform:translateY(-4px)}
-.card .thumb{aspect-ratio:16/10;background:var(--orange-soft);display:flex;align-items:center;justify-content:center;font-size:3rem;color:var(--orange)}
+.card .thumb{aspect-ratio:16/10;background:var(--orange-soft);display:flex;align-items:center;justify-content:center;color:var(--orange)}
 .card .thumb img{width:100%;height:100%;object-fit:cover}
 .card .body{padding:20px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{font-size:1.18rem;line-height:1.35}
@@ -101,18 +109,19 @@ section.block.soft{background:var(--bg-soft)}
 .tl-item p{color:var(--muted)}
 
 .testi{padding:26px}
-.testi .stars{color:var(--orange);letter-spacing:2px}
+.testi .stars{color:var(--orange);display:flex;gap:2px}
 .testi p{color:var(--text);font-size:1rem}
 .testi .who{margin-top:auto;padding-top:14px}
 .testi .who b{display:block}
 .testi .who span{color:var(--muted);font-size:.88rem}
 
 .service{padding:30px 26px;text-align:left;position:relative}
-.service .icon{font-size:2.2rem;margin-bottom:12px}
+.service .icon{color:var(--orange);margin-bottom:12px;line-height:1}
 .service .price{font-size:1.5rem;font-weight:800;color:var(--orange-dark);margin:12px 0 2px}
 .service .per{color:var(--muted);font-size:.9rem}
 .service ul{list-style:none;margin:16px 0 22px;display:grid;gap:8px}
-.service ul li::before{content:"✓ ";color:var(--orange);font-weight:800}
+.service ul li{padding-left:26px;position:relative}
+.service ul li::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f97316' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
 .service.popular{border:2px solid var(--orange)}
 .service .badge{position:absolute;top:16px;right:16px}
 

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use crate::auth::Session;
 use crate::db::{count, query_one, query_rows, v_i64, v_str, Row};
+use crate::icons::icon;
 use crate::util::{esc, excerpt, format_date_id, slugify};
 use crate::views::Settings;
 
@@ -11,11 +12,12 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
     let site = crate::db::setting(s, "site_name", "Aldi Portfolio");
     let unread = 0; // diisi caller lewat body bila perlu; badge sederhana di dashboard
     let _ = unread;
-    let item = |key: &str, href: &str, label: &str| {
+    let item = |key: &str, href: &str, icon_name: &str, label: &str| {
         format!(
-            "<a href=\"{}\"{}>{}</a>",
+            "<a href=\"{}\"{}>{} {}</a>",
             href,
             if active == key { " class=\"active\"" } else { "" },
+            icon(icon_name, 18),
             label
         )
     };
@@ -36,10 +38,10 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
 <a class="logo" href="/admin">{site}<span>.</span></a>
 {items}
 <div class="spacer"></div>
-<a href="/" target="_blank">🌐 Lihat Website</a>
+<a href="/" target="_blank">{globe} Lihat Website</a>
 <form method="post" action="/admin/logout" style="margin-top:6px">
 <input type="hidden" name="csrf" value="{csrf}">
-<button class="link-btn" type="submit" style="color:#fca5a5;padding:9px 12px">🚪 Logout ({user})</button>
+<button class="link-btn" type="submit" style="color:#fca5a5;padding:9px 12px">{logout} Logout ({user})</button>
 </form>
 </aside>
 <main class="admin-main">{body}</main>
@@ -49,23 +51,25 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
         title = esc(title),
         site = esc(site),
         items = [
-            item("dashboard", "/admin", "📊 Dashboard"),
-            item("projects", "/admin/projects", "🧡 Proyek"),
-            item("blogs", "/admin/blogs", "✍️ Blog"),
-            item("categories", "/admin/categories", "🏷️ Kategori"),
-            item("services", "/admin/services", "🧩 Layanan"),
-            item("testimonials", "/admin/testimonials", "⭐ Testimoni"),
-            item("skills", "/admin/skills", "🛠️ Skill"),
-            item("experience", "/admin/experience", "🧭 Pengalaman"),
-            item("faqs", "/admin/faqs", "❓ FAQ"),
-            item("messages", "/admin/messages", "📥 Pesan Masuk"),
-            item("comments", "/admin/comments", "💬 Komentar"),
-            item("settings", "/admin/settings", "⚙️ Pengaturan"),
-            item("password", "/admin/change-password", "🔑 Ganti Password"),
+            item("dashboard", "/admin", "layout-dashboard", "Dashboard"),
+            item("projects", "/admin/projects", "folder-git-2", "Proyek"),
+            item("blogs", "/admin/blogs", "pen-line", "Blog"),
+            item("categories", "/admin/categories", "tag", "Kategori"),
+            item("services", "/admin/services", "layers", "Layanan"),
+            item("testimonials", "/admin/testimonials", "star", "Testimoni"),
+            item("skills", "/admin/skills", "wrench", "Skill"),
+            item("experience", "/admin/experience", "route", "Pengalaman"),
+            item("faqs", "/admin/faqs", "circle-help", "FAQ"),
+            item("messages", "/admin/messages", "inbox", "Pesan Masuk"),
+            item("comments", "/admin/comments", "messages-square", "Komentar"),
+            item("settings", "/admin/settings", "settings", "Pengaturan"),
+            item("password", "/admin/change-password", "key-round", "Ganti Password"),
         ]
         .join(""),
         csrf = esc(&session.csrf),
         user = esc(&session.username),
+        globe = icon("globe", 18),
+        logout = icon("log-out", 16),
         body = body,
     )
 }
@@ -112,10 +116,13 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 }
 
 pub fn dashboard(conn: &Connection, s: &Settings, session: &Session) -> String {
-    let stat = |icon: &str, n: i64, label: &str, href: &str| {
+    let stat = |icon_name: &str, n: i64, label: &str, href: &str| {
         format!(
             "<a href=\"{}\" style=\"text-decoration:none\"><div class=\"stat\"><b>{} {}</b><span>{}</span></div></a>",
-            href, icon, n, label
+            href,
+            icon(icon_name, 26),
+            n,
+            label
         )
     };
     let unread = count(conn, "SELECT COUNT(*) FROM contacts WHERE is_read = 0", &[]);
@@ -139,7 +146,7 @@ pub fn dashboard(conn: &Connection, s: &Settings, session: &Session) -> String {
             .map(|r| {
                 format!(
                     "<tr><td>{}{}</td><td>{}</td><td>{}</td><td><a href=\"/admin/messages/{}\">Buka</a></td></tr>",
-                    if v_i64(r, "is_read") == 0 { "🔵 " } else { "" },
+                    if v_i64(r, "is_read") == 0 { "<span class=\"unread-dot\"></span>" } else { "" },
                     esc(&v_str(r, "name")),
                     esc(&excerpt(&v_str(r, "subject"), 40)),
                     esc(&format_date_id(&v_str(r, "created_at"))),
@@ -166,17 +173,17 @@ pub fn dashboard(conn: &Connection, s: &Settings, session: &Session) -> String {
 {recent}"#,
         user = esc(&session.username),
         stats = [
-            stat("🧡", count(conn, "SELECT COUNT(*) FROM projects", &[]), "Proyek", "/admin/projects"),
-            stat("✍️", count(conn, "SELECT COUNT(*) FROM blogs WHERE status='published'", &[]), "Blog Terbit", "/admin/blogs"),
-            stat("📥", unread, "Pesan Belum Dibaca", "/admin/messages"),
-            stat("💬", pending_comments, "Komentar Menunggu", "/admin/comments"),
+            stat("folder-git-2", count(conn, "SELECT COUNT(*) FROM projects", &[]), "Proyek", "/admin/projects"),
+            stat("pen-line", count(conn, "SELECT COUNT(*) FROM blogs WHERE status='published'", &[]), "Blog Terbit", "/admin/blogs"),
+            stat("inbox", unread, "Pesan Belum Dibaca", "/admin/messages"),
+            stat("messages-square", pending_comments, "Komentar Menunggu", "/admin/comments"),
         ]
         .join(""),
         stats2 = [
-            stat("👀", visitors_today, "Pengunjung Hari Ini", "/admin"),
-            stat("🌐", visitors_total, "Total Pengunjung", "/admin"),
-            stat("⭐", count(conn, "SELECT COUNT(*) FROM testimonials", &[]), "Testimoni", "/admin/testimonials"),
-            stat("📬", count(conn, "SELECT COUNT(*) FROM newsletter WHERE is_active=1", &[]), "Subscriber Newsletter", "/admin"),
+            stat("eye", visitors_today, "Pengunjung Hari Ini", "/admin"),
+            stat("globe", visitors_total, "Total Pengunjung", "/admin"),
+            stat("star", count(conn, "SELECT COUNT(*) FROM testimonials", &[]), "Testimoni", "/admin/testimonials"),
+            stat("mail", count(conn, "SELECT COUNT(*) FROM newsletter WHERE is_active=1", &[]), "Subscriber Newsletter", "/admin"),
         ]
         .join(""),
         recent = recent_html,
@@ -292,7 +299,7 @@ pub fn entities() -> Vec<Entity> {
             fields: vec![
                 f("title", "Judul *", Kind::Text),
                 f("slug", "Slug (kosongkan = otomatis)", Kind::Text),
-                f("icon", "Ikon (emoji)", Kind::Text),
+                f("icon", "Ikon (nama Lucide: code, layers, palette, wrench, …)", Kind::Text),
                 f("price", "Harga (Rp)", Kind::Price),
                 f("price_unit", "Satuan (project/month)", Kind::Text),
                 f("sort_order", "Urutan", Kind::Number),
@@ -745,7 +752,7 @@ pub fn messages_list(conn: &Connection, s: &Settings, session: &Session) -> Stri
         .map(|r| {
             format!(
                 "<tr><td>{}{}<br><small style=\"color:var(--muted)\">{}</small></td><td>{}</td><td>{}</td><td>{}</td><td><div class=\"row-actions\"><a href=\"/admin/messages/{}\">Buka</a><form method=\"post\" action=\"/admin/messages/{}/delete\" onsubmit=\"return confirm('Hapus pesan ini?')\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"link-btn\" type=\"submit\">Hapus</button></form></div></td></tr>",
-                if v_i64(r, "is_read") == 0 { "🔵 " } else { "" },
+                if v_i64(r, "is_read") == 0 { "<span class=\"unread-dot\"></span>" } else { "" },
                 esc(&v_str(r, "name")),
                 esc(&v_str(r, "email")),
                 esc(&excerpt(&v_str(r, "subject"), 50)),
@@ -807,7 +814,7 @@ pub fn message_view(conn: &Connection, s: &Settings, session: &Session, id: i64)
         phone = if v_str(&row, "phone").is_empty() {
             String::new()
         } else {
-            format!(" · 📞 {}", esc(&v_str(&row, "phone")))
+            format!(" · {} {}", icon("phone", 15), esc(&v_str(&row, "phone")))
         },
         date = esc(&format_date_id(&v_str(&row, "created_at"))),
         message = esc(&v_str(&row, "message")),
