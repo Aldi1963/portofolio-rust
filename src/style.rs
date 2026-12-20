@@ -59,7 +59,7 @@ ul{list-style:none}
 .burger{display:none;background:none;border:none;color:var(--text);cursor:pointer;padding:6px;z-index:10001}
 
 /* ===== Hero ===== */
-.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:110px 0 70px}
+.hero{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;position:relative;overflow:hidden;padding:116px 0 70px}
 .hero-clouds{position:absolute;inset:0;overflow:hidden;z-index:0}
 .cloud{position:absolute;border-radius:50%;background:rgba(255,255,255,.06);box-shadow:0 0 60px 30px rgba(255,255,255,.04);animation:floatCloud linear infinite}
 .cloud-1{width:100px;height:40px;top:12%;left:-120px;animation-duration:60s;animation-delay:-30s}
