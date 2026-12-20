@@ -288,6 +288,16 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         .collect::<Vec<_>>()
         .join(",");
 
+    let subtitle_raw = setting(s, "hero_subtitle", "");
+    let hero_badge = if subtitle_raw.trim().is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<div class=\"hero-badge\"><span class=\"badge-dot\"></span>{}</div>",
+            esc(subtitle_raw)
+        )
+    };
+
     let stat = |icon_name: &str, key: &str, label: &str| {
         format!(
             "<div class=\"stat\">{}<b>{}+</b><span>{}</span></div>",
@@ -302,7 +312,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 <section class="hero">
 <div class="hero-clouds"><div class="cloud cloud-1"></div><div class="cloud cloud-2"></div><div class="cloud cloud-3"></div><div class="cloud cloud-4"></div><div class="cloud cloud-5"></div></div>
 <div class="container"><div class="hero-content">
-<div class="hero-badge"><span class="badge-dot"></span>{subtitle}</div>
+{hero_badge}
 <h1>{hero_title}</h1>
 <div class="typing"><b id="typed"></b><span class="cursor">|</span></div>
 <p class="desc">{hero_desc}</p>
@@ -386,7 +396,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         .collect::<Vec<_>>()
         .join(""),
         chev = icon("chevron-down", 20),
-        subtitle = esc(setting(s, "hero_subtitle", "")),
+        hero_badge = hero_badge,
         hero_title = esc(setting(s, "hero_title", "Hi, I am Aldi")),
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
