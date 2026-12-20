@@ -3,6 +3,7 @@ mod auth;
 mod db;
 mod icons;
 mod style;
+mod tech_icons;
 mod util;
 mod views;
 

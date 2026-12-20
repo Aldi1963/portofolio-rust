@@ -176,7 +176,7 @@ pub fn project_card(row: &Row) -> String {
         .split(',')
         .filter(|t| !t.trim().is_empty())
         .take(4)
-        .map(|t| format!("<span class=\"tag\">{}</span>", esc(t.trim())))
+        .map(|t| crate::tech_icons::tech_chip(t.trim()))
         .collect::<Vec<_>>()
         .join("");
     let cat = v_str(row, "category_name");
@@ -411,7 +411,8 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"head\"><b>{}</b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
+                    "<div class=\"skill\"><div class=\"head\"><b class=\"skill-name\">{}<span>{}</span></b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
+                    crate::tech_icons::skill_icons(&v_str(r, "name"), 20),
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -522,7 +523,8 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"head\"><b>{}</b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
+                    "<div class=\"skill\"><div class=\"head\"><b class=\"skill-name\">{}<span>{}</span></b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
+                    crate::tech_icons::skill_icons(&v_str(r, "name"), 20),
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -630,7 +632,7 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<S
     let techs = v_str(&row, "technologies")
         .split(',')
         .filter(|t| !t.trim().is_empty())
-        .map(|t| format!("<span class=\"tag\">{}</span>", esc(t.trim())))
+        .map(|t| crate::tech_icons::tech_chip(t.trim()))
         .collect::<Vec<_>>()
         .join("");
     let mut links = String::new();

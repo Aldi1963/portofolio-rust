@@ -134,7 +134,11 @@ html[data-theme="light"] .cloud{background:rgba(148,163,184,.12);box-shadow:0 0 
 .card .meta a{font-weight:600;font-size:.85rem}
 .chip{display:inline-block;align-self:flex-start;padding:4px 12px;background:rgba(255,107,0,.12);color:var(--accent);border-radius:20px;font-size:.72rem;font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
-.tag{padding:3px 8px;background:var(--bg3);border-radius:4px;font-size:.7rem;color:var(--text2);font-weight:500}
+.tag{padding:3px 8px;background:var(--bg3);border-radius:4px;font-size:.7rem;color:var(--text2);font-weight:500;white-space:nowrap}
+.tech-tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border)}
+.tech-ic{flex:none;display:block}
+.skill-name{display:inline-flex;align-items:center;gap:7px}
+.skill-name .tech-ic{flex:none}
 
 /* Filter */
 .filter{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:36px}
