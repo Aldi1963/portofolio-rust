@@ -66,6 +66,14 @@ struct Ctx {
     user_agent: String,
     ip: String,
     host: String,
+    proto: String,
+}
+
+impl Ctx {
+    fn base_url(&self) -> String {
+        let scheme = if self.proto == "https" { "https" } else { "http" };
+        format!("{}://{}", scheme, self.host)
+    }
 }
 
 fn header_value(req: &Request, name: &str) -> String {
@@ -114,6 +122,7 @@ fn handle(db: &Db, mut req: Request) {
     let cookie = header_value(&req, "Cookie");
     let user_agent = header_value(&req, "User-Agent");
     let host = header_value(&req, "Host");
+    let proto = header_value(&req, "X-Forwarded-Proto");
     let ip = req
         .remote_addr()
         .map(|a| a.ip().to_string())
@@ -138,6 +147,7 @@ fn handle(db: &Db, mut req: Request) {
         user_agent,
         ip,
         host,
+        proto,
     };
 
     let resp = route(db, &ctx);
@@ -185,21 +195,21 @@ fn route(db: &Db, ctx: &Ctx) -> Resp {
             "/robots.txt" => {
                 return Resp::text(
                     &format!(
-                        "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: http://{}/sitemap.xml\n",
-                        ctx.host
+                        "User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: {}/sitemap.xml\n",
+                        ctx.base_url()
                     ),
                     "text/plain; charset=utf-8",
                 );
             }
             "/sitemap.xml" => {
                 return Resp::text(
-                    &views::sitemap_xml(&conn, &format!("http://{}", ctx.host)),
+                    &views::sitemap_xml(&conn, &ctx.base_url()),
                     "application/xml; charset=utf-8",
                 );
             }
             "/feed.xml" => {
                 return Resp::text(
-                    &views::feed_xml(&conn, &settings, &format!("http://{}", ctx.host)),
+                    &views::feed_xml(&conn, &settings, &ctx.base_url()),
                     "application/rss+xml; charset=utf-8",
                 );
             }
