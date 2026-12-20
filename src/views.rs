@@ -28,21 +28,22 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
         )
     };
     let socials = [
-        ("social_github", "GitHub"),
-        ("social_linkedin", "LinkedIn"),
-        ("social_twitter", "Twitter"),
-        ("social_instagram", "Instagram"),
+        ("social_github", "github", "GitHub"),
+        ("social_linkedin", "linkedin", "LinkedIn"),
+        ("social_twitter", "twitter", "Twitter"),
+        ("social_instagram", "instagram", "Instagram"),
     ]
     .iter()
-    .filter_map(|(k, label)| {
+    .filter_map(|(k, ic, label)| {
         let url = setting(s, k, "");
         if url.is_empty() {
             None
         } else {
             Some(format!(
-                "<li><a href=\"{}\" target=\"_blank\" rel=\"noopener\">{}</a></li>",
+                "<a class=\"social-link\" href=\"{}\" target=\"_blank\" rel=\"noopener\" aria-label=\"{}\">{}</a>",
                 esc(url),
-                label
+                label,
+                icon(ic, 18)
             ))
         }
     })
@@ -66,52 +67,66 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
-<script>try{{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}}catch(e){{}}</script>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body>
-<header class="nav"><div class="container nav-inner">
+<header class="nav" id="navbar"><div class="container nav-inner">
 <a class="logo" href="/">{owner}<span>.</span></a>
 <button class="burger" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Menu">{burger}</button>
 <nav class="menu" id="menu">
 {nav}
 </nav>
-<button class="theme-btn" onclick="toggleTheme()" aria-label="Ganti tema"><span class="ic-moon">{moon}</span><span class="ic-sun">{sun}</span></button>
 </div></header>
 <main>{body}</main>
 <footer class="site"><div class="container">
 <div class="foot-grid">
 <div>
-<h4>{site}</h4>
+<a class="footer-brand" href="/">{owner}<span>.</span></a>
 <p>{tagline}</p>
-<form class="newsletter" method="post" action="/newsletter">
-<input type="email" name="email" placeholder="Email untuk newsletter" required>
-<button class="btn small" type="submit">Ikut</button>
-</form>
+<div class="footer-social">{socials}</div>
 </div>
 <div><h4>Navigasi</h4><ul>
 <li><a href="/">Beranda</a></li>
 <li><a href="/about">Tentang</a></li>
 <li><a href="/portfolio">Portofolio</a></li>
 <li><a href="/blog">Blog</a></li>
-<li><a href="/services">Layanan</a></li>
-<li><a href="/contact">Kontak</a></li>
 </ul></div>
-<div><h4>Sosial</h4><ul>{socials}</ul></div>
+<div><h4>Layanan</h4><ul>
+<li><a href="/services">Semua Layanan</a></li>
+<li><a href="/portfolio">Portofolio</a></li>
+<li><a href="/contact">Hubungi Saya</a></li>
+</ul></div>
+<div><h4>Newsletter</h4>
+<p>Dapatkan update tulisan dan proyek terbaru langsung ke email Anda.</p>
+<form class="newsletter" method="post" action="/newsletter">
+<input type="email" name="email" placeholder="Alamat email" required>
+<button type="submit" aria-label="Berlangganan">{send}</button>
+</form>
+</div>
 </div>
 <div class="foot-bottom">
 <span>{footer}</span>
 <span>{zap} Dibangun dengan Rust — satu binary ringan.</span>
 </div>
 </div></footer>
+<button class="theme-toggle" onclick="toggleTheme()" aria-label="Ganti tema"><span class="ic-moon">{moon}</span><span class="ic-sun">{sun}</span></button>
+<button class="back-top" id="backTop" onclick="window.scrollTo({{top:0,behavior:'smooth'}})" aria-label="Kembali ke atas">{up}</button>
 {wa_float}
 <script>
 function toggleTheme(){{var h=document.documentElement;var t=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=t;try{{localStorage.setItem('theme',t)}}catch(e){{}}}}
+window.addEventListener('scroll',function(){{
+  document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>40);
+  document.getElementById('backTop').classList.toggle('visible',window.scrollY>500);
+}});
+document.querySelectorAll('#menu a').forEach(function(a){{a.addEventListener('click',function(){{document.getElementById('menu').classList.remove('open')}})}});
 </script>
 </body>
 </html>"#,
         full_title = esc(&full_title),
-        site = esc(site_name),
         desc = esc(desc),
         owner = esc(owner),
         nav = [
@@ -128,20 +143,28 @@ function toggleTheme(){{var h=document.documentElement;var t=h.dataset.theme==='
         footer = esc(setting(s, "footer_text", "")),
         wa_float = wa_float,
         burger = icon("menu", 24),
-        moon = icon("moon", 19),
-        sun = icon("sun", 19),
+        moon = icon("moon", 20),
+        sun = icon("sun", 20),
         zap = icon("zap", 14),
+        send = icon("send", 18),
+        up = icon("arrow-up", 20),
         body = body,
     )
 }
 
-fn thumb(row: &Row, icon_name: &str) -> String {
+fn thumb(row: &Row, icon_name: &str, badge: &str) -> String {
     let t = v_str(row, "thumbnail");
+    let badge_html = if badge.is_empty() {
+        String::new()
+    } else {
+        format!("<span class=\"thumb-badge\">{}</span>", esc(badge))
+    };
     if t.is_empty() {
-        format!("<div class=\"thumb\">{}</div>", icon(icon_name, 54))
+        format!("<div class=\"thumb\">{}{}</div>", badge_html, icon(icon_name, 54))
     } else {
         format!(
-            "<div class=\"thumb\"><img src=\"{}\" alt=\"{}\" loading=\"lazy\"></div>",
+            "<div class=\"thumb\">{}<img src=\"{}\" alt=\"{}\" loading=\"lazy\"></div>",
+            badge_html,
             esc(&t),
             esc(&v_str(row, "title"))
         )
@@ -160,7 +183,7 @@ pub fn project_card(row: &Row) -> String {
     let cat_html = if cat.is_empty() {
         String::new()
     } else {
-        format!("<span class=\"chip\">{}</span>", esc(&cat))
+        format!("<div class=\"cat\">{}</div>", esc(&cat))
     };
     format!(
         r#"<article class="card">{thumb}<div class="body">
@@ -170,7 +193,7 @@ pub fn project_card(row: &Row) -> String {
 <div>{techs}</div>
 <div class="meta"><span>{eye} {views}</span><a href="/portfolio/{slug}">Lihat detail {arrow}</a></div>
 </div></article>"#,
-        thumb = thumb(row, "folder-git-2"),
+        thumb = thumb(row, "folder-git-2", &cat),
         cat = cat_html,
         slug = esc(&v_str(row, "slug")),
         title = esc(&v_str(row, "title")),
@@ -194,20 +217,14 @@ pub fn project_card(row: &Row) -> String {
 
 pub fn blog_card(row: &Row) -> String {
     let cat = v_str(row, "category_name");
-    let cat_html = if cat.is_empty() {
-        String::new()
-    } else {
-        format!("<span class=\"chip\">{}</span>", esc(&cat))
-    };
     format!(
         r#"<article class="card">{thumb}<div class="body">
-{cat}
+<div class="meta" style="margin:0;padding:0;justify-content:flex-start;gap:16px"><span>{cal} {date}</span><span>{eye} {views}</span></div>
 <h3><a href="/blog/{slug}">{title}</a></h3>
 <p>{desc}</p>
-<div class="meta"><span>{cal} {date}</span><span>{eye} {views}</span></div>
+<div class="meta"><a href="/blog/{slug}">Baca selengkapnya {arrow}</a></div>
 </div></article>"#,
-        thumb = thumb(row, "newspaper"),
-        cat = cat_html,
+        thumb = thumb(row, "newspaper", &cat),
         slug = esc(&v_str(row, "slug")),
         title = esc(&v_str(row, "title")),
         desc = esc(&excerpt(
@@ -225,6 +242,7 @@ pub fn blog_card(row: &Row) -> String {
         views = v_i64(row, "views"),
         cal = icon("calendar", 15),
         eye = icon("eye", 15),
+        arrow = icon("arrow-right", 15),
     )
 }
 
@@ -270,9 +288,10 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         .collect::<Vec<_>>()
         .join(",");
 
-    let stat = |key: &str, label: &str| {
+    let stat = |icon_name: &str, key: &str, label: &str| {
         format!(
-            "<div class=\"stat\"><b>{}+</b><span>{}</span></div>",
+            "<div class=\"stat\">{}<b>{}+</b><span>{}</span></div>",
+            icon(icon_name, 28),
             esc(setting(s, key, "0")),
             label
         )
@@ -280,36 +299,55 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 
     let body = format!(
         r#"
-<section class="hero"><div class="container">
-<div class="hello">{subtitle}</div>
+<section class="hero">
+<div class="hero-clouds"><div class="cloud cloud-1"></div><div class="cloud cloud-2"></div><div class="cloud cloud-3"></div><div class="cloud cloud-4"></div><div class="cloud cloud-5"></div></div>
+<div class="container"><div class="hero-content">
+<div class="hero-badge"><span class="badge-dot"></span>{subtitle}</div>
 <h1>{hero_title}</h1>
-<div class="typing"><span id="typed"></span><span class="cursor">|</span></div>
+<div class="typing"><b id="typed"></b><span class="cursor">|</span></div>
 <p class="desc">{hero_desc}</p>
-<div class="cta">
-<a class="btn" href="/portfolio">Lihat Portofolio</a>
-<a class="btn ghost" href="/contact">Hubungi Saya</a>
+<div class="hero-buttons">
+<a class="btn lg" href="/portfolio">Lihat Portofolio</a>
+<a class="btn ghost lg" href="/contact">Hubungi Saya</a>
 </div>
+<div class="hero-social">{socials}</div>
+</div></div>
+<div class="hero-scroll"><span>Scroll</span>{chev}</div>
+</section>
+
+<section class="stats-section"><div class="container">
 <div class="stats">{stats}</div>
 </div></section>
 
 <section class="block"><div class="container">
-<div class="sec-head"><div class="kicker">Portofolio</div><h2>Proyek Pilihan</h2>
+<div class="section-head"><div class="kicker">Portofolio</div><h2>Proyek Pilihan</h2>
 <p>Beberapa proyek terbaik yang pernah saya kerjakan.</p></div>
 <div class="grid">{projects}</div>
-<div class="center mt"><a class="btn ghost" href="/portfolio">Semua Proyek</a></div>
+<div class="section-foot"><a class="btn ghost" href="/portfolio">Semua Proyek</a></div>
 </div></section>
 
-<section class="block soft"><div class="container">
-<div class="sec-head"><div class="kicker">Keahlian</div><h2>Skill Utama</h2></div>
+<section class="block alt"><div class="container">
+<div class="section-head"><div class="kicker">Keahlian</div><h2>Skill Utama</h2></div>
 <div class="skills">{skills}</div>
 </div></section>
 
 {testimonials_section}
 
-<section class="block soft"><div class="container">
-<div class="sec-head"><div class="kicker">Blog</div><h2>Tulisan Terbaru</h2></div>
+<section class="block alt"><div class="container">
+<div class="section-head"><div class="kicker">Blog</div><h2>Tulisan Terbaru</h2></div>
 <div class="grid">{posts}</div>
-<div class="center mt"><a class="btn ghost" href="/blog">Semua Tulisan</a></div>
+<div class="section-foot"><a class="btn ghost" href="/blog">Semua Tulisan</a></div>
+</div></section>
+
+<section class="block"><div class="container">
+<div class="cta-card">
+<h2>Punya Proyek dalam Pikiran?</h2>
+<p>Mari wujudkan ide Anda menjadi produk digital yang berkualitas. Konsultasi gratis, tanpa komitmen.</p>
+<div class="cta-buttons">
+<a class="btn lg" href="/contact">Mulai Proyek</a>
+<a class="btn ghost lg" href="/services">Lihat Layanan</a>
+</div>
+</div>
 </div></section>
 <script>
 (function(){{
@@ -325,14 +363,37 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
   tick();
 }})();
 </script>"#,
+        socials = [
+            ("social_github", "github", "GitHub"),
+            ("social_linkedin", "linkedin", "LinkedIn"),
+            ("social_twitter", "twitter", "Twitter"),
+            ("social_instagram", "instagram", "Instagram"),
+        ]
+        .iter()
+        .filter_map(|(k, ic, label)| {
+            let url = setting(s, k, "");
+            if url.is_empty() {
+                None
+            } else {
+                Some(format!(
+                    "<a class=\"social-link\" href=\"{}\" target=\"_blank\" rel=\"noopener\" aria-label=\"{}\">{}</a>",
+                    esc(url),
+                    label,
+                    icon(ic, 18)
+                ))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(""),
+        chev = icon("chevron-down", 20),
         subtitle = esc(setting(s, "hero_subtitle", "")),
         hero_title = esc(setting(s, "hero_title", "Hi, I am Aldi")),
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
-            stat("stats_projects", "Proyek Dibangun"),
-            stat("stats_clients", "Produk Live"),
-            stat("stats_experience", "Teknologi Inti"),
-            stat("stats_awards", "Repo GitHub"),
+            stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
+            stat("rocket", "stats_clients", "Produk Live"),
+            stat("layers", "stats_experience", "Teknologi Inti"),
+            stat("github", "stats_awards", "Repo GitHub"),
         ]
         .join(""),
         projects = featured.iter().map(project_card).collect::<Vec<_>>().join(""),
@@ -340,7 +401,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"row\"><span>{}</span><span>{}%</span></div><div class=\"bar\"><div class=\"fill\" style=\"width:{}%\"></div></div></div>",
+                    "<div class=\"skill\"><div class=\"head\"><b>{}</b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -352,17 +413,25 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             String::new()
         } else {
             format!(
-                "<section class=\"block\"><div class=\"container\">\n<div class=\"sec-head\"><div class=\"kicker\">Testimoni</div><h2>Kata Klien</h2></div>\n<div class=\"grid\">{}</div>\n</div></section>",
+                "<section class=\"block\"><div class=\"container\">\n<div class=\"section-head\"><div class=\"kicker\">Testimoni</div><h2>Kata Klien</h2></div>\n<div class=\"grid\">{}</div>\n</div></section>",
                 testimonials
                     .iter()
                     .map(|r| {
                         let rating = v_i64(r, "rating").clamp(0, 5);
                         let stars = icon_filled("star", 16).repeat(rating as usize)
-                            + &icon("star", 16).repeat((5 - rating) as usize);
+                            + &format!("<span class=\"empty\">{}</span>", icon("star", 16))
+                                .repeat((5 - rating) as usize);
+                        let initial = v_str(r, "client_name")
+                            .chars()
+                            .next()
+                            .unwrap_or('K')
+                            .to_uppercase()
+                            .to_string();
                         format!(
-                            "<article class=\"card testi\"><div class=\"stars\">{}</div><p>“{}”</p><div class=\"who\"><b>{}</b><span>{}{}</span></div></article>",
+                            "<article class=\"card testi\"><div class=\"stars\">{}</div><p>“{}”</p><div class=\"who\"><div class=\"avatar\">{}</div><div><b>{}</b><span>{}{}</span></div></div></article>",
                             stars,
                             esc(&v_str(r, "content")),
+                            esc(&initial),
                             esc(&v_str(r, "client_name")),
                             esc(&v_str(r, "client_position")),
                             if v_str(r, "client_company").is_empty() {
@@ -404,7 +473,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
         String::new()
     } else {
         format!(
-            "<img src=\"{}\" alt=\"{}\" style=\"width:170px;height:170px;object-fit:cover;border-radius:50%;margin:0 auto 22px;border:4px solid var(--orange)\">",
+            "<img src=\"{}\" alt=\"{}\" style=\"width:170px;height:170px;object-fit:cover;border-radius:50%;margin:0 auto 22px;border:4px solid var(--accent)\">",
             esc(avatar),
             esc(setting(s, "owner_name", ""))
         )
@@ -419,16 +488,16 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
 <section class="block"><div class="container">
 <div class="article"><p class="prose">{bio}</p>
 <div class="grid two mt">
-<div class="info-card"><h3>{mail} Email</h3><p>{email}</p></div>
-<div class="info-card"><h3>{pin} Lokasi</h3><p>{address}</p></div>
+<div class="info-card">{mail}<h3>Email</h3><p>{email}</p></div>
+<div class="info-card">{pin}<h3>Lokasi</h3><p>{address}</p></div>
 </div></div>
 </div></section>
-<section class="block soft"><div class="container">
-<div class="sec-head"><div class="kicker">Keahlian</div><h2>Skill &amp; Teknologi</h2></div>
+<section class="block alt"><div class="container">
+<div class="section-head"><div class="kicker">Keahlian</div><h2>Skill &amp; Teknologi</h2></div>
 <div class="skills">{skills}</div>
 </div></section>
 <section class="block"><div class="container">
-<div class="sec-head"><div class="kicker">Perjalanan</div><h2>Pengalaman &amp; Pendidikan</h2></div>
+<div class="section-head"><div class="kicker">Perjalanan</div><h2>Pengalaman &amp; Pendidikan</h2></div>
 <div class="timeline">{timeline}</div>
 </div></section>"#,
         avatar = avatar_html,
@@ -437,13 +506,13 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
         bio = esc(setting(s, "owner_bio", "")),
         email = esc(setting(s, "owner_email", "")),
         address = esc(setting(s, "owner_address", "")),
-        mail = icon("mail", 20),
-        pin = icon("map-pin", 20),
+        mail = icon("mail", 32),
+        pin = icon("map-pin", 32),
         skills = skills
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"row\"><span>{}</span><span>{}%</span></div><div class=\"bar\"><div class=\"fill\" style=\"width:{}%\"></div></div></div>",
+                    "<div class=\"skill\"><div class=\"head\"><b>{}</b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -577,7 +646,7 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<S
         )
     };
     let body = format!(
-        r#"<section class="block"><div class="container"><article class="article">
+        r#"<section class="block" style="padding-top:130px"><div class="container"><article class="article">
 <a href="/portfolio">{back} Kembali ke Portofolio</a>
 <h1>{title}</h1>
 <div class="meta">
@@ -726,7 +795,7 @@ pub fn blog_detail(conn: &Connection, s: &Settings, slug: &str, flash: &str) -> 
             .join("")
     };
     let body = format!(
-        r#"<section class="block"><div class="container"><article class="article">
+        r#"<section class="block" style="padding-top:130px"><div class="container"><article class="article">
 <a href="/blog">{back} Kembali ke Blog</a>
 <h1>{title}</h1>
 <div class="meta">{cat}<span>{cal} {date}</span><span>{eye} {views} kali dibaca</span></div>
@@ -847,8 +916,9 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
         .iter()
         .map(|r| {
             format!(
-                "<details class=\"comment\"><summary style=\"font-weight:700;cursor:pointer\">{}</summary><p>{}</p></details>",
+                "<details><summary>{}{}</summary><p>{}</p></details>",
                 esc(&v_str(r, "question")),
+                icon("chevron-down", 20),
                 esc(&v_str(r, "answer"))
             )
         })
@@ -859,9 +929,9 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
 <h1>Layanan</h1><p>Apa yang bisa saya bantu untuk proyek Anda.</p>
 </div></section>
 <section class="block"><div class="container"><div class="grid">{}</div></div></section>
-<section class="block soft"><div class="container">
-<div class="sec-head"><div class="kicker">FAQ</div><h2>Sering Ditanyakan</h2></div>
-<div class="article">{}</div>
+<section class="block alt"><div class="container">
+<div class="section-head"><div class="kicker">FAQ</div><h2>Sering Ditanyakan</h2></div>
+<div class="faq">{}</div>
 </div></section>"#,
         cards, faq_html
     );
@@ -881,8 +951,8 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
         String::new()
     } else {
         format!(
-            "<div class=\"info-card\"><h3>{} WhatsApp</h3><p><a href=\"https://wa.me/{}\" target=\"_blank\" rel=\"noopener\">+{}</a></p></div>",
-            icon("message-circle", 20),
+            "<div class=\"info-card\">{}<h3>WhatsApp</h3><p><a href=\"https://wa.me/{}\" target=\"_blank\" rel=\"noopener\">+{}</a></p></div>",
+            icon("message-circle", 32),
             esc(wa),
             esc(wa)
         )
@@ -893,9 +963,9 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
 </div></section>
 <section class="block"><div class="container"><div class="contact-grid">
 <div>
-<div class="info-card"><h3>{mail} Email</h3><p>{email}</p></div>
-<div class="info-card"><h3>{phone_ic} Telepon</h3><p>{phone}</p></div>
-<div class="info-card"><h3>{pin} Alamat</h3><p>{address}</p></div>
+<div class="info-card">{mail}<h3>Email</h3><p>{email}</p></div>
+<div class="info-card">{phone_ic}<h3>Telepon</h3><p>{phone}</p></div>
+<div class="info-card">{pin}<h3>Alamat</h3><p>{address}</p></div>
 {wa_card}
 </div>
 <div class="panel">
@@ -919,34 +989,33 @@ pub fn contact_page(s: &Settings, flash: &str, subject: &str) -> String {
         wa_card = wa_card,
         flash = flash_html,
         subject = esc(subject),
-        mail = icon("mail", 20),
-        phone_ic = icon("phone", 20),
-        pin = icon("map-pin", 20),
+        mail = icon("mail", 32),
+        phone_ic = icon("phone", 32),
+        pin = icon("map-pin", 32),
     );
     layout(s, "Kontak", "Hubungi saya", "contact", &body)
 }
 
 pub fn not_found(s: &Settings) -> String {
     let body = format!(
-        r#"<section class="block"><div class="container center">
-<div style="color:var(--orange)">{compass}</div>
-<h1 style="font-size:2.6rem;margin:10px 0">404 — Halaman Tidak Ditemukan</h1>
-<p style="color:var(--muted);margin-bottom:26px">Halaman yang Anda cari tidak ada atau sudah dipindahkan.</p>
-<a class="btn" href="/">Kembali ke Beranda</a>
-</div></section>"#,
-        compass = icon("compass", 84)
+        r#"<section class="error-section"><div class="container">
+<div class="error-code">404</div>
+<h1>Halaman Tidak Ditemukan</h1>
+<p>Halaman yang Anda cari tidak ada atau sudah dipindahkan.</p>
+<a class="btn lg" href="/">Kembali ke Beranda</a>
+</div></section>"#
     );
     layout(s, "404", "Halaman tidak ditemukan", "", &body)
 }
 
 pub fn maintenance(s: &Settings) -> String {
     let body = format!(
-        r#"<section class="block"><div class="container center">
-<div style="color:var(--orange)">{construction}</div>
-<h1 style="font-size:2.4rem;margin:10px 0">Sedang Maintenance</h1>
-<p style="color:var(--muted)">Website sedang dalam perawatan. Silakan kembali lagi nanti.</p>
+        r#"<section class="error-section"><div class="container">
+<div style="color:var(--accent);margin-bottom:16px">{construction}</div>
+<h1>Sedang Maintenance</h1>
+<p>Website sedang dalam perawatan. Silakan kembali lagi nanti.</p>
 </div></section>"#,
-        construction = icon("construction", 84)
+        construction = icon("construction", 72)
     );
     layout(s, "Maintenance", "Sedang maintenance", "", &body)
 }

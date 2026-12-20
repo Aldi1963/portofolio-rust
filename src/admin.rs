@@ -29,23 +29,35 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} — Admin {site}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
-<script>try{{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}}catch(e){{}}</script>
 </head>
-<body>
-<div class="admin-wrap">
-<aside class="admin-side">
-<a class="logo" href="/admin">{site}<span>.</span></a>
-{items}
-<div class="spacer"></div>
+<body class="admin-body">
+<div class="admin-topbar">
+<button onclick="toggleSide()" aria-label="Menu">{burger}</button>
+<span class="brand">{site}<span>.</span></span>
+</div>
+<div class="overlay" id="overlay" onclick="toggleSide()"></div>
+<aside class="admin-side" id="sidebar">
+<div class="brand">{site}<span>.</span></div>
+<nav>{items}</nav>
+<div class="side-foot">
 <a href="/" target="_blank">{globe} Lihat Website</a>
-<form method="post" action="/admin/logout" style="margin-top:6px">
+<form method="post" action="/admin/logout">
 <input type="hidden" name="csrf" value="{csrf}">
-<button class="link-btn" type="submit" style="color:#fca5a5;padding:9px 12px">{logout} Logout ({user})</button>
+<button class="link-btn" type="submit" style="color:#fca5a5">{logout} Logout ({user})</button>
 </form>
+</div>
 </aside>
 <main class="admin-main">{body}</main>
-</div>
+<script>
+function toggleSide(){{
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}}
+</script>
 </body>
 </html>"#,
         title = esc(title),
@@ -70,6 +82,7 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
         user = esc(&session.username),
         globe = icon("globe", 18),
         logout = icon("log-out", 16),
+        burger = icon("menu", 24),
         body = body,
     )
 }
@@ -89,25 +102,23 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Login Admin — {site}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
-<script>try{{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}}catch(e){{}}</script>
 </head>
-<body>
-<div class="login-box">
-<div class="center" style="margin-bottom:24px">
-<a class="logo" href="/">{site}<span>.</span></a>
-<p style="color:var(--muted);margin-top:6px">Login Admin</p>
-</div>
-<div class="panel">
+<body class="admin-body">
+<div class="login-wrap"><div class="login-card">
+<div class="brand">{site}<span>.</span></div>
+<p>Login Admin</p>
 {err}
 <form method="post" action="/admin/login">
 <div class="field"><label>Username</label><input type="text" name="username" required autofocus autocomplete="username"></div>
 <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
-<button class="btn" type="submit" style="width:100%">Login</button>
+<button class="btn" type="submit">Login</button>
 </form>
-</div>
-<p class="center" style="margin-top:18px"><a href="/">← Kembali ke website</a></p>
-</div>
+<p style="margin-top:18px;margin-bottom:0"><a href="/" style="color:#4d94ff">← Kembali ke website</a></p>
+</div></div>
 </body>
 </html>"#,
         site = esc(site),
@@ -163,10 +174,10 @@ pub fn dashboard(conn: &Connection, s: &Settings, session: &Session) -> String {
     let body = format!(
         r#"<h1>Dashboard</h1>
 <p class="sub">Halo, {user}! Ringkasan website portofolio Anda.</p>
-<div class="stat-grid">
+<div class="admin-stats">
 {stats}
 </div>
-<div class="stat-grid">
+<div class="admin-stats">
 {stats2}
 </div>
 <h2 style="margin:10px 0 16px">Pesan Terbaru</h2>
