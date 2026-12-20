@@ -19,7 +19,7 @@ pub const CSS: &str = r#"
 }
 html[data-theme="light"]{
   --bg:#f8fafc; --bg2:#fff; --bg3:#f1f5f9;
-  --card:rgba(0,0,0,.02); --text:#1a1a2e; --text2:#4a4a5a; --muted:#8b8b9a;
+  --card:rgba(0,0,0,.02); --text:#1a1a2e; --text2:#4a4a5a; --muted:#66667a;
   --border:rgba(0,0,0,.08); --glass:rgba(255,255,255,.7);
   --glass-border:rgba(0,0,0,.08);
   --nav-bg:rgba(255,255,255,.85); --nav-bg-scrolled:rgba(255,255,255,.95);
@@ -317,6 +317,93 @@ td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:#e5e5ef
 tr:hover td{background:rgba(255,255,255,.02)}
 td a{color:#4d94ff}
 td .del{color:#f87171;background:none;border:none;cursor:pointer;font-family:var(--font);font-size:.9rem;padding:0}
+.admin-main table th:last-child,.admin-main table td:last-child{position:sticky;right:0;background:#0a0a0f;z-index:2}
+.admin-main table tr:hover td:last-child{background:#101018}
+.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.row-actions .btn.small{min-height:44px;box-sizing:border-box}
+.no-actions{color:#6b6b80}
+.kebab-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1a1a2e;color:#e5e5ef;cursor:pointer}
+.kebab-btn:hover{background:#23233a}
+.kebab-btn[aria-expanded="true"]{background:#23233a;border-color:#0066ff}
+.row-menu-list{position:fixed;z-index:1000;min-width:190px;background:#17172a;border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.55);padding:6px}
+.row-menu-list form{margin:0}
+.menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:none;border-radius:8px;background:none;color:#e5e5ef;font-family:var(--font);font-size:.9rem;text-align:left;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.menu-item:hover{background:rgba(255,255,255,.07)}
+.menu-item.danger{color:#f87171}
+.menu-item.danger:hover{background:rgba(239,68,68,.14)}
+.admin-main .menu-item{color:#e5e5ef}
+.admin-main .menu-item.danger{color:#f87171}
+.btn.small.danger-btn{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.btn.small.danger-btn:hover{background:rgba(239,68,68,.24);box-shadow:none}
+.logout-btn{color:#fca5a5}
+.login-back{color:#4d94ff}
+.theme-btn{display:inline-flex;align-items:center;gap:10px;min-width:44px;height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#1a1a2e;color:#e5e5ef;cursor:pointer;font-family:var(--font);font-size:.9rem}
+.theme-btn:hover{background:#23233a}
+.admin-topbar .theme-btn{margin-left:auto}
+.side-foot .theme-btn{width:100%;justify-content:flex-start;border:none;background:none;padding:10px 14px}
+.side-foot .theme-btn:hover{background:rgba(255,255,255,.05)}
+
+/* ===== Admin mode terang ===== */
+html[data-theme="light"] .admin-body{background:#f8fafc;color:#1a1a2e}
+html[data-theme="light"] .admin-main{background:#f8fafc}
+html[data-theme="light"] .admin-main .sub{color:#4a4a5a}
+html[data-theme="light"] .admin-side{background:#fff;border-right-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-side .brand{color:#1a1a2e;border-bottom-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-side nav a{color:#4a4a5a}
+html[data-theme="light"] .admin-side nav a:hover{color:#1a1a2e;background:rgba(0,0,0,.05)}
+html[data-theme="light"] .admin-side nav a.active{color:#fff;background:#0066ff}
+html[data-theme="light"] .admin-side .side-foot{border-top-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-side .side-foot a{color:#4a4a5a}
+html[data-theme="light"] .admin-side .side-foot a:hover{color:#1a1a2e;background:rgba(0,0,0,.05)}
+html[data-theme="light"] .link-btn{color:#1a1a2e}
+html[data-theme="light"] .link-btn:hover{background:rgba(0,0,0,.05)}
+html[data-theme="light"] .theme-btn{background:#fff;border-color:rgba(0,0,0,.16);color:#1a1a2e}
+html[data-theme="light"] .theme-btn:hover{background:#f1f5f9}
+html[data-theme="light"] .side-foot .theme-btn{background:none;border:none}
+html[data-theme="light"] .side-foot .theme-btn:hover{background:rgba(0,0,0,.05)}
+html[data-theme="light"] .admin-topbar{background:#fff;border-bottom-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-topbar .brand{color:#1a1a2e}
+html[data-theme="light"] .admin-topbar button{color:#1a1a2e}
+html[data-theme="light"] .admin-stats .stat{background:#fff;border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-stats .stat b{color:#1a1a2e}
+html[data-theme="light"] .admin-stats .stat span{color:#66667a}
+html[data-theme="light"] .panel{background:#fff;border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .admin-main th{color:#66667a;border-bottom-color:rgba(0,0,0,.1)}
+html[data-theme="light"] .admin-main td{color:#1a1a2e;border-bottom-color:rgba(0,0,0,.06)}
+html[data-theme="light"] .admin-main tr:hover td{background:rgba(0,0,0,.03)}
+html[data-theme="light"] .admin-main td a{color:#0052cc}
+html[data-theme="light"] .admin-main table th:last-child,html[data-theme="light"] .admin-main table td:last-child{background:#f8fafc}
+html[data-theme="light"] .admin-main table tr:hover td:last-child{background:#eef2f7}
+html[data-theme="light"] .no-actions{color:#66667a}
+html[data-theme="light"] .kebab-btn{background:#fff;border-color:rgba(0,0,0,.16);color:#1a1a2e}
+html[data-theme="light"] .kebab-btn:hover{background:#f1f5f9}
+html[data-theme="light"] .kebab-btn[aria-expanded="true"]{background:#f1f5f9;border-color:#0066ff}
+html[data-theme="light"] .row-menu-list{background:#fff;border-color:rgba(0,0,0,.12);box-shadow:0 18px 44px rgba(15,23,42,.18)}
+html[data-theme="light"] .menu-item{color:#1a1a2e}
+html[data-theme="light"] .menu-item:hover{background:rgba(0,0,0,.05)}
+html[data-theme="light"] .menu-item.danger{color:#dc2626}
+html[data-theme="light"] .menu-item.danger:hover{background:rgba(220,38,38,.08)}
+html[data-theme="light"] .admin-main .menu-item{color:#1a1a2e}
+html[data-theme="light"] .admin-main .menu-item.danger{color:#dc2626}
+html[data-theme="light"] .btn.small.danger-btn{background:rgba(220,38,38,.08);color:#dc2626;border-color:rgba(220,38,38,.35)}
+html[data-theme="light"] .btn.small.danger-btn:hover{background:rgba(220,38,38,.16)}
+html[data-theme="light"] .admin-main .btn.ghost{color:#0052cc}
+html[data-theme="light"] .admin-main .btn.ghost:hover{background:#0066ff;color:#fff}
+html[data-theme="light"] .admin-main .field label{color:#4a4a5a}
+html[data-theme="light"] .admin-main .field input,html[data-theme="light"] .admin-main .field select,html[data-theme="light"] .admin-main .field textarea{background:#f1f5f9;border-color:rgba(0,0,0,.12);color:#1a1a2e}
+html[data-theme="light"] .pill{color:#047857}
+html[data-theme="light"] .pill.no{color:#dc2626}
+html[data-theme="light"] .pill.wait{color:#b45309}
+html[data-theme="light"] .alert{color:#047857}
+html[data-theme="light"] .alert.err{color:#dc2626}
+html[data-theme="light"] .login-wrap{background:#f8fafc}
+html[data-theme="light"] .login-card{background:#fff;border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .login-card .brand{color:#1a1a2e}
+html[data-theme="light"] .login-card p{color:#4a4a5a}
+html[data-theme="light"] .login-card .field label{color:#4a4a5a}
+html[data-theme="light"] .login-card .field input{background:#f1f5f9;border-color:rgba(0,0,0,.12);color:#1a1a2e}
+html[data-theme="light"] .logout-btn{color:#dc2626}
+html[data-theme="light"] .login-back{color:#0052cc}
 .pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.75rem;font-weight:600;background:rgba(16,185,129,.15);color:#34d399}
 .pill.no{background:rgba(239,68,68,.12);color:#f87171}
 .pill.wait{background:rgba(245,158,11,.15);color:#fbbf24}

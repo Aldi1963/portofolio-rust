@@ -33,21 +33,24 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body class="admin-body">
 <div class="admin-topbar">
 <button onclick="toggleSide()" aria-label="Menu">{burger}</button>
 <span class="brand">{site}<span>.</span></span>
+<button type="button" class="theme-btn" onclick="toggleTheme()" aria-label="Ganti tema"><span class="ic-moon">{moon}</span><span class="ic-sun">{sun}</span></button>
 </div>
 <div class="overlay" id="overlay" onclick="toggleSide()"></div>
 <aside class="admin-side" id="sidebar">
 <div class="brand">{site}<span>.</span></div>
 <nav>{items}</nav>
 <div class="side-foot">
+<button type="button" class="theme-btn" onclick="toggleTheme()"><span class="ic-moon">{moon}</span><span class="ic-sun">{sun}</span><span>Ganti Tema</span></button>
 <a href="/" target="_blank">{globe} Lihat Website</a>
 <form method="post" action="/admin/logout">
 <input type="hidden" name="csrf" value="{csrf}">
-<button class="link-btn" type="submit" style="color:#fca5a5">{logout} Logout ({user})</button>
+<button class="link-btn logout-btn" type="submit">{logout} Logout ({user})</button>
 </form>
 </div>
 </aside>
@@ -57,6 +60,51 @@ function toggleSide(){{
   document.getElementById('sidebar').classList.toggle('open');
   document.getElementById('overlay').classList.toggle('show');
 }}
+function toggleTheme(){{var h=document.documentElement;var t=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=t;try{{localStorage.setItem('theme',t)}}catch(e){{}}}}
+function closeRowMenus(except){{
+  document.querySelectorAll('.row-menu-list').forEach(function(m){{
+    if (m !== except) {{ m.hidden = true; }}
+  }});
+  document.querySelectorAll('.kebab-btn').forEach(function(b){{
+    if (!except || b.parentElement.querySelector('.row-menu-list') !== except) {{
+      b.setAttribute('aria-expanded', 'false');
+    }}
+  }});
+}}
+function placeRowMenu(btn, menu){{
+  var r = btn.getBoundingClientRect();
+  menu.style.visibility = 'hidden';
+  menu.hidden = false;
+  var mw = menu.offsetWidth, mh = menu.offsetHeight;
+  var left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
+  var top = r.bottom + 6;
+  if (top + mh > window.innerHeight - 8) {{ top = Math.max(8, r.top - mh - 6); }}
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  menu.style.visibility = '';
+}}
+document.addEventListener('click', function(ev){{
+  var btn = ev.target.closest('.kebab-btn');
+  if (btn) {{
+    var menu = btn.parentElement.querySelector('.row-menu-list');
+    var wasHidden = menu.hidden;
+    closeRowMenus(null);
+    if (wasHidden) {{
+      placeRowMenu(btn, menu);
+      btn.setAttribute('aria-expanded', 'true');
+    }}
+    ev.stopPropagation();
+    return;
+  }}
+  if (!ev.target.closest('.row-menu-list')) {{ closeRowMenus(null); }}
+}});
+document.addEventListener('keydown', function(ev){{
+  if (ev.key === 'Escape') {{ closeRowMenus(null); }}
+}});
+window.addEventListener('resize', function(){{ closeRowMenus(null); }});
+document.addEventListener('scroll', function(ev){{
+  if (!ev.target.closest || !ev.target.closest('.row-menu-list')) {{ closeRowMenus(null); }}
+}}, true);
 </script>
 </body>
 </html>"#,
@@ -83,8 +131,74 @@ function toggleSide(){{
         globe = icon("globe", 18),
         logout = icon("log-out", 16),
         burger = icon("menu", 24),
+        moon = icon("moon", 18),
+        sun = icon("sun", 18),
         body = body,
     )
+}
+
+// ---------------- aksi baris (pola clidi.net) ----------------
+// >=2 aksi: satu tombol titik tiga membuka dropdown. 1 aksi: tombol langsung.
+// 0 aksi: "—". Rute, CSRF, dan konfirmasi sama seperti sebelumnya;
+// yang berubah hanya cara menampilkannya.
+
+pub struct RowAction {
+    pub label: &'static str,
+    pub icon: &'static str,
+    pub href: Option<String>,
+    pub post: Option<(String, Option<&'static str>)>, // (action, confirm)
+    pub danger: bool,
+}
+
+fn render_action_item(csrf: &str, a: &RowAction, in_menu: bool) -> String {
+    let cls = if in_menu {
+        if a.danger { "menu-item danger" } else { "menu-item" }
+    } else if a.danger {
+        "btn small danger-btn"
+    } else {
+        "btn small ghost"
+    };
+    let inner = format!("{}<span>{}</span>", icon(a.icon, 16), a.label);
+    if let Some(href) = &a.href {
+        format!("<a class=\"{}\" href=\"{}\">{}</a>", cls, esc(href), inner)
+    } else if let Some((action, confirm)) = &a.post {
+        let onsubmit = match confirm {
+            Some(msg) => format!(" onsubmit=\"return confirm('{}')\"", msg),
+            None => String::new(),
+        };
+        format!(
+            "<form method=\"post\" action=\"{}\"{}><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"{}\" type=\"submit\">{}</button></form>",
+            esc(action),
+            onsubmit,
+            esc(csrf),
+            cls,
+            inner
+        )
+    } else {
+        String::new()
+    }
+}
+
+pub fn row_actions(csrf: &str, items: Vec<RowAction>) -> String {
+    match items.len() {
+        0 => "<span class=\"no-actions\">—</span>".to_string(),
+        1 => format!(
+            "<div class=\"row-actions\">{}</div>",
+            render_action_item(csrf, &items[0], false)
+        ),
+        _ => {
+            let list = items
+                .iter()
+                .map(|a| render_action_item(csrf, a, true))
+                .collect::<Vec<_>>()
+                .join("");
+            format!(
+                "<div class=\"row-actions\"><div class=\"row-menu\"><button type=\"button\" class=\"kebab-btn\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-label=\"Aksi\">{}</button><div class=\"row-menu-list\" role=\"menu\" hidden>{}</div></div></div>",
+                icon("ellipsis-vertical", 18),
+                list
+            )
+        }
+    }
 }
 
 pub fn login_page(s: &Settings, error: &str) -> String {
@@ -106,6 +220,7 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body class="admin-body">
 <div class="login-wrap"><div class="login-card">
@@ -117,7 +232,7 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
 <button class="btn" type="submit">Login</button>
 </form>
-<p style="margin-top:18px;margin-bottom:0"><a href="/" style="color:#4d94ff">← Kembali ke website</a></p>
+<p style="margin-top:18px;margin-bottom:0"><a href="/" class="login-back">← Kembali ke website</a></p>
 </div></div>
 </body>
 </html>"#,
@@ -436,14 +551,32 @@ pub fn entity_list(conn: &Connection, s: &Settings, session: &Session, e: &Entit
                 .map(|(col, _)| format!("<td>{}</td>", cell_text(r, col)))
                 .collect::<Vec<_>>()
                 .join("");
+            let id = v_i64(r, "id");
             format!(
-                "<tr>{}<td><div class=\"row-actions\"><a href=\"/admin/{}/{}/edit\">Edit</a><form method=\"post\" action=\"/admin/{}/{}/delete\" onsubmit=\"return confirm('Hapus data ini?')\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"link-btn\" type=\"submit\">Hapus</button></form></div></td></tr>",
+                "<tr>{}<td>{}</td></tr>",
                 cells,
-                e.key,
-                v_i64(r, "id"),
-                e.key,
-                v_i64(r, "id"),
-                esc(&session.csrf)
+                row_actions(
+                    &session.csrf,
+                    vec![
+                        RowAction {
+                            label: "Edit",
+                            icon: "pen-line",
+                            href: Some(format!("/admin/{}/{}/edit", e.key, id)),
+                            post: None,
+                            danger: false,
+                        },
+                        RowAction {
+                            label: "Hapus",
+                            icon: "trash-2",
+                            href: None,
+                            post: Some((
+                                format!("/admin/{}/{}/delete", e.key, id),
+                                Some("Hapus data ini?"),
+                            )),
+                            danger: true,
+                        },
+                    ],
+                )
             )
         })
         .collect::<Vec<_>>()
@@ -761,8 +894,9 @@ pub fn messages_list(conn: &Connection, s: &Settings, session: &Session) -> Stri
     let body_rows = rows
         .iter()
         .map(|r| {
+            let id = v_i64(r, "id");
             format!(
-                "<tr><td>{}{}<br><small style=\"color:var(--muted)\">{}</small></td><td>{}</td><td>{}</td><td>{}</td><td><div class=\"row-actions\"><a href=\"/admin/messages/{}\">Buka</a><form method=\"post\" action=\"/admin/messages/{}/delete\" onsubmit=\"return confirm('Hapus pesan ini?')\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"link-btn\" type=\"submit\">Hapus</button></form></div></td></tr>",
+                "<tr><td>{}{}<br><small style=\"color:var(--muted)\">{}</small></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
                 if v_i64(r, "is_read") == 0 { "<span class=\"unread-dot\"></span>" } else { "" },
                 esc(&v_str(r, "name")),
                 esc(&v_str(r, "email")),
@@ -773,9 +907,28 @@ pub fn messages_list(conn: &Connection, s: &Settings, session: &Session) -> Stri
                 } else {
                     "<span class=\"pill gray\">Belum</span>"
                 },
-                v_i64(r, "id"),
-                v_i64(r, "id"),
-                esc(&session.csrf)
+                row_actions(
+                    &session.csrf,
+                    vec![
+                        RowAction {
+                            label: "Buka",
+                            icon: "eye",
+                            href: Some(format!("/admin/messages/{}", id)),
+                            post: None,
+                            danger: false,
+                        },
+                        RowAction {
+                            label: "Hapus",
+                            icon: "trash-2",
+                            href: None,
+                            post: Some((
+                                format!("/admin/messages/{}/delete", id),
+                                Some("Hapus pesan ini?"),
+                            )),
+                            danger: true,
+                        },
+                    ],
+                )
             )
         })
         .collect::<Vec<_>>()
@@ -850,8 +1003,29 @@ pub fn comments_list(conn: &Connection, s: &Settings, session: &Session) -> Stri
         .iter()
         .map(|r| {
             let approved = v_i64(r, "is_approved") == 1;
+            let id = v_i64(r, "id");
+            let mut actions = Vec::new();
+            if !approved {
+                actions.push(RowAction {
+                    label: "Setujui",
+                    icon: "circle-check",
+                    href: None,
+                    post: Some((format!("/admin/comments/{}/approve", id), None)),
+                    danger: false,
+                });
+            }
+            actions.push(RowAction {
+                label: "Hapus",
+                icon: "trash-2",
+                href: None,
+                post: Some((
+                    format!("/admin/comments/{}/delete", id),
+                    Some("Hapus komentar ini?"),
+                )),
+                danger: true,
+            });
             format!(
-                "<tr><td><b>{}</b><br><small style=\"color:var(--muted)\">{}</small></td><td>{}<br><small style=\"color:var(--muted)\">di <a href=\"/blog/{}\" target=\"_blank\">{}</a> · {}</small></td><td>{}</td><td><div class=\"row-actions\">{}<form method=\"post\" action=\"/admin/comments/{}/delete\" onsubmit=\"return confirm('Hapus komentar ini?')\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"link-btn\" type=\"submit\">Hapus</button></form></div></td></tr>",
+                "<tr><td><b>{}</b><br><small style=\"color:var(--muted)\">{}</small></td><td>{}<br><small style=\"color:var(--muted)\">di <a href=\"/blog/{}\" target=\"_blank\">{}</a> · {}</small></td><td>{}</td><td>{}</td></tr>",
                 esc(&v_str(r, "name")),
                 esc(&v_str(r, "email")),
                 esc(&excerpt(&v_str(r, "content"), 140)),
@@ -863,17 +1037,7 @@ pub fn comments_list(conn: &Connection, s: &Settings, session: &Session) -> Stri
                 } else {
                     "<span class=\"pill\">Menunggu</span>"
                 },
-                if approved {
-                    String::new()
-                } else {
-                    format!(
-                        "<form method=\"post\" action=\"/admin/comments/{}/approve\"><input type=\"hidden\" name=\"csrf\" value=\"{}\"><button class=\"link-btn\" style=\"color:var(--orange-dark)\" type=\"submit\">Setujui</button></form>",
-                        v_i64(r, "id"),
-                        esc(&session.csrf)
-                    )
-                },
-                v_i64(r, "id"),
-                esc(&session.csrf)
+                row_actions(&session.csrf, actions)
             )
         })
         .collect::<Vec<_>>()
