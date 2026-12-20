@@ -13,6 +13,19 @@ fn nav_link(active: &str, key: &str, href: &str, label: &str) -> String {
 }
 
 pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -> String {
+    layout_og(s, title, desc, active, body, None, None)
+}
+
+/// Layout dengan gambar OG + URL kanonis opsional (halaman detail proyek/blog).
+pub fn layout_og(
+    s: &Settings,
+    title: &str,
+    desc: &str,
+    active: &str,
+    body: &str,
+    og_image: Option<&str>,
+    canonical: Option<&str>,
+) -> String {
     let site_name = setting(s, "site_name", "Aldi Portfolio");
     let owner = setting(s, "owner_name", "Aldi");
     let wa = setting(s, "whatsapp_number", "");
@@ -66,7 +79,7 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{og_extra}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -128,6 +141,27 @@ document.querySelectorAll('#menu a').forEach(function(a){{a.addEventListener('cl
 </html>"#,
         full_title = esc(&full_title),
         desc = esc(desc),
+        og_extra = {
+            let mut x = String::new();
+            if let Some(img) = og_image {
+                if !img.is_empty() {
+                    x.push_str(&format!(
+                        "<meta property=\"og:image\" content=\"{}\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n",
+                        esc(img)
+                    ));
+                }
+            }
+            if let Some(url) = canonical {
+                if !url.is_empty() {
+                    x.push_str(&format!(
+                        "<meta property=\"og:url\" content=\"{}\">\n<link rel=\"canonical\" href=\"{}\">\n",
+                        esc(url),
+                        esc(url)
+                    ));
+                }
+            }
+            x
+        },
         owner = esc(owner),
         nav = [
             nav_link(active, "home", "/", "Beranda"),
@@ -338,7 +372,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 
 <section class="block alt"><div class="container">
 <div class="section-head"><div class="kicker">Keahlian</div><h2>Skill Utama</h2></div>
-<div class="skills">{skills}</div>
+<div class="skills-card"><div class="skill-rows">{skills}</div></div>
 </div></section>
 
 {testimonials_section}
@@ -411,8 +445,8 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"head\"><b class=\"skill-name\">{}<span>{}</span></b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
-                    crate::tech_icons::skill_icons(&v_str(r, "name"), 20),
+                    "<div class=\"skill-row\"><div class=\"skill-row-head\"><b class=\"skill-name\">{}<span>{}</span></b><span class=\"skill-pct\">{}%</span></div><div class=\"bar thin\"><i style=\"width:{}%\"></i></div></div>",
+                    crate::tech_icons::skill_icons(&v_str(r, "name"), 18),
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -505,7 +539,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
 </div></section>
 <section class="block alt"><div class="container">
 <div class="section-head"><div class="kicker">Keahlian</div><h2>Skill &amp; Teknologi</h2></div>
-<div class="skills">{skills}</div>
+<div class="skills-card"><div class="skill-rows">{skills}</div></div>
 </div></section>
 <section class="block"><div class="container">
 <div class="section-head"><div class="kicker">Perjalanan</div><h2>Pengalaman &amp; Pendidikan</h2></div>
@@ -523,8 +557,8 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
             .iter()
             .map(|r| {
                 format!(
-                    "<div class=\"skill\"><div class=\"head\"><b class=\"skill-name\">{}<span>{}</span></b><span>{}%</span></div><div class=\"bar\"><i style=\"width:{}%\"></i></div></div>",
-                    crate::tech_icons::skill_icons(&v_str(r, "name"), 20),
+                    "<div class=\"skill-row\"><div class=\"skill-row-head\"><b class=\"skill-name\">{}<span>{}</span></b><span class=\"skill-pct\">{}%</span></div><div class=\"bar thin\"><i style=\"width:{}%\"></i></div></div>",
+                    crate::tech_icons::skill_icons(&v_str(r, "name"), 18),
                     esc(&v_str(r, "name")),
                     v_i64(r, "percentage"),
                     v_i64(r, "percentage").clamp(0, 100)
@@ -618,7 +652,20 @@ pub fn portfolio_list(conn: &Connection, s: &Settings, cat_slug: &str) -> String
     layout(s, "Portofolio", "Kumpulan proyek pilihan", "portfolio", &body)
 }
 
-pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<String> {
+/// Satu seksi studi kasus; kosong berarti tidak dirender.
+fn case_section(kicker: &str, title: &str, inner: &str) -> String {
+    if inner.trim().is_empty() {
+        return String::new();
+    }
+    format!(
+        "<section class=\"case-sec\"><div class=\"kicker\">{}</div><h2>{}</h2>{}</section>",
+        esc(kicker),
+        esc(title),
+        inner
+    )
+}
+
+pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &str) -> Option<String> {
     let row = query_one(
         conn,
         &format!("{} WHERE p.slug = ?1 AND p.is_active = 1", PROJECT_SELECT),
@@ -629,74 +676,336 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str) -> Option<S
         rusqlite::params![v_i64(&row, "id")],
     )
     .ok();
-    let techs = v_str(&row, "technologies")
-        .split(',')
-        .filter(|t| !t.trim().is_empty())
-        .map(|t| crate::tech_icons::tech_chip(t.trim()))
-        .collect::<Vec<_>>()
-        .join("");
-    let mut links = String::new();
+    let title = v_str(&row, "title");
+    let views = v_i64(&row, "views") + 1;
+    let page_url = format!("{}/portfolio/{}", base_url.trim_end_matches('/'), slug);
+    let og_image = {
+        let t = v_str(&row, "thumbnail");
+        if t.is_empty() {
+            String::new()
+        } else if t.starts_with("http") {
+            t
+        } else {
+            format!("{}{}", base_url.trim_end_matches('/'), t)
+        }
+    };
+
+    // --- 1. Kepala studi kasus: banner + overlay judul/kategori + tombol ---
+    let mut head_links = String::new();
     if !v_str(&row, "demo_url").is_empty() {
-        links.push_str(&format!(
-            "<a class=\"btn\" href=\"{}\" target=\"_blank\" rel=\"noopener\">Lihat Demo</a> ",
-            esc(&v_str(&row, "demo_url"))
+        head_links.push_str(&format!(
+            "<a class=\"btn\" href=\"{}\" target=\"_blank\" rel=\"noopener\">{} Lihat Demo</a>",
+            esc(&v_str(&row, "demo_url")),
+            icon("external-link", 16)
         ));
     }
     if !v_str(&row, "github_url").is_empty() {
-        links.push_str(&format!(
-            "<a class=\"btn ghost\" href=\"{}\" target=\"_blank\" rel=\"noopener\">GitHub</a>",
-            esc(&v_str(&row, "github_url"))
+        head_links.push_str(&format!(
+            "<a class=\"btn ghost on-img\" href=\"{}\" target=\"_blank\" rel=\"noopener\">{} GitHub</a>",
+            esc(&v_str(&row, "github_url")),
+            icon("github", 16)
         ));
     }
-    let thumb_html = if v_str(&row, "thumbnail").is_empty() {
+    let cat_chip = if v_str(&row, "category_name").is_empty() {
         String::new()
     } else {
+        format!("<span class=\"chip on-img\">{}</span>", esc(&v_str(&row, "category_name")))
+    };
+    let short = v_str(&row, "short_description");
+    let head_inner = format!(
+        "<div class=\"case-head-inner\">{cat}<h1>{title}</h1>{short}<div class=\"case-head-btns\">{links}</div></div>",
+        cat = cat_chip,
+        title = esc(&title),
+        short = if short.trim().is_empty() {
+            String::new()
+        } else {
+            format!("<p class=\"case-short\">{}</p>", esc(&short))
+        },
+        links = head_links,
+    );
+    // Banner hero tanpa teks (<slug>-hero.jpg) lebih diutamakan agar judul
+    // overlay tidak bertabrakan dengan teks bawaan banner kartu.
+    let hero_src = {
+        let hero_file = format!("uploads/{}-hero.jpg", slug);
+        if std::path::Path::new(&hero_file).exists() {
+            format!("/uploads/{}-hero.jpg", slug)
+        } else {
+            v_str(&row, "thumbnail")
+        }
+    };
+    let case_head = if hero_src.is_empty() {
+        format!("<div class=\"case-head no-img\">{}</div>", head_inner)
+    } else {
         format!(
-            "<img class=\"hero-img\" src=\"{}\" alt=\"{}\">",
-            esc(&v_str(&row, "thumbnail")),
-            esc(&v_str(&row, "title"))
+            "<div class=\"case-head\"><img class=\"case-banner\" src=\"{}\" alt=\"{}\"><div class=\"case-shade\"></div>{}</div>",
+            esc(&hero_src),
+            esc(&title),
+            head_inner
         )
     };
-    let body = format!(
-        r#"<section class="block" style="padding-top:130px"><div class="container"><article class="article">
-<a href="/portfolio">{back} Kembali ke Portofolio</a>
-<h1>{title}</h1>
-<div class="meta">
-{cat}
-<span>{cal} {date}</span><span>{eye} {views} kali dilihat</span>{client}
-</div>
-{thumb}
-<div class="prose">{desc}</div>
-<div class="mt">{techs}</div>
-<div class="mt">{links}</div>
-</article></div></section>"#,
-        title = esc(&v_str(&row, "title")),
-        cat = if v_str(&row, "category_name").is_empty() {
+
+    // --- 2. Bar info proyek ---
+    let year = v_str(&row, "project_date").chars().take(4).collect::<String>();
+    let info_item = |label: &str, value: &str| -> String {
+        if value.trim().is_empty() {
             String::new()
         } else {
-            format!("<span class=\"chip\">{}</span>", esc(&v_str(&row, "category_name")))
-        },
-        date = esc(&format_date_id(&v_str(&row, "project_date"))),
-        views = v_i64(&row, "views") + 1,
-        client = if v_str(&row, "client_name").is_empty() {
-            String::new()
-        } else {
-            format!("<span>{} {}</span>", icon("handshake", 15), esc(&v_str(&row, "client_name")))
-        },
-        thumb = thumb_html,
-        desc = render_content(&v_str(&row, "description")),
-        techs = techs,
-        links = links,
-        back = icon("arrow-left", 16),
-        cal = icon("calendar", 15),
-        eye = icon("eye", 15),
+            format!(
+                "<div class=\"info-item\"><span>{}</span><b>{}</b></div>",
+                esc(label),
+                esc(value)
+            )
+        }
+    };
+    let info_bar = format!(
+        "<div class=\"info-bar\">{}{}{}{}{}<div class=\"info-item\"><span>Dilihat</span><b class=\"views-b\">{} {} kali</b></div></div>",
+        info_item("Peran", &v_str(&row, "role")),
+        info_item("Tahun", &year),
+        info_item("Kategori", &v_str(&row, "category_name")),
+        info_item("Status", &v_str(&row, "status")),
+        info_item("Klien", &v_str(&row, "client_name")),
+        icon("eye", 15),
+        views,
     );
-    Some(layout(
+
+    // --- 3. Seksi studi kasus ---
+    let summary = case_section(
+        "Ringkasan",
+        "Tentang Proyek Ini",
+        &format!("<div class=\"prose\">{}</div>", render_content(&v_str(&row, "description"))),
+    );
+    let problem = {
+        let p = v_str(&row, "problem");
+        if p.trim().is_empty() {
+            String::new()
+        } else {
+            case_section("Masalah", "Tantangan yang Dihadapi", &format!("<div class=\"prose\">{}</div>", render_content(&p)))
+        }
+    };
+    let solution = {
+        let p = v_str(&row, "solution");
+        if p.trim().is_empty() {
+            String::new()
+        } else {
+            case_section("Solusi", "Cara Saya Menyelesaikannya", &format!("<div class=\"prose\">{}</div>", render_content(&p)))
+        }
+    };
+    let features = {
+        let items: Vec<String> = v_str(&row, "features")
+            .lines()
+            .map(|l| l.trim().trim_start_matches(['-', '•', '*']).trim().to_string())
+            .filter(|l| !l.is_empty())
+            .map(|l| format!("<li>{}<span>{}</span></li>", icon("circle-check", 18), esc(&l)))
+            .collect();
+        if items.is_empty() {
+            String::new()
+        } else {
+            case_section("Fitur Utama", "Yang Dibangun", &format!("<ul class=\"feat-list\">{}</ul>", items.join("")))
+        }
+    };
+    let results = {
+        let p = v_str(&row, "results");
+        if p.trim().is_empty() {
+            String::new()
+        } else {
+            case_section("Hasil", "Hasil & Bukti", &format!("<div class=\"prose\">{}</div>", render_content(&p)))
+        }
+    };
+
+    // --- 4. Galeri screenshot ---
+    let gallery = {
+        let imgs: Vec<String> = v_str(&row, "gallery")
+            .lines()
+            .flat_map(|l| l.split(','))
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .take(4)
+            .enumerate()
+            .map(|(i, src)| {
+                format!(
+                    "<figure class=\"gal-item\"><img src=\"{}\" alt=\"{} — tangkapan layar {}\" loading=\"lazy\"></figure>",
+                    esc(&src),
+                    esc(&title),
+                    i + 1
+                )
+            })
+            .collect();
+        if imgs.is_empty() {
+            String::new()
+        } else {
+            case_section(
+                "Galeri",
+                "Tangkapan Layar",
+                &format!("<div class=\"gal-strip\">{}</div>", imgs.join("")),
+            )
+        }
+    };
+
+    // --- 5. Teknologi menonjol ---
+    let tech_cards: Vec<String> = v_str(&row, "technologies")
+        .split(',')
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .map(|t| {
+            let ic = crate::tech_icons::tech_icon(&t, 26).unwrap_or_else(|| icon("code", 26));
+            let role = crate::tech_icons::tech_role(&t)
+                .map(|r| format!("<small>{}</small>", esc(r)))
+                .unwrap_or_default();
+            format!(
+                "<div class=\"tech-card\"><span class=\"tech-card-ic\">{}</span><span class=\"tech-card-tx\"><b>{}</b>{}</span></div>",
+                ic,
+                esc(&t),
+                role
+            )
+        })
+        .collect();
+    let tech_section = if tech_cards.is_empty() {
+        String::new()
+    } else {
+        case_section(
+            "Teknologi",
+            "Stack yang Dipakai",
+            &format!("<div class=\"tech-grid\">{}</div>", tech_cards.join("")),
+        )
+    };
+
+    // --- 9. Bagikan ---
+    let share_text = format!("{} — portofolio Aldi Irawan", title);
+    let share = format!(
+        "<div class=\"share-row\"><span>Bagikan:</span>\
+<a class=\"share-btn\" href=\"https://wa.me/?text={}\" target=\"_blank\" rel=\"noopener\" aria-label=\"Bagikan ke WhatsApp\">{}</a>\
+<a class=\"share-btn\" href=\"https://t.me/share/url?url={}&text={}\" target=\"_blank\" rel=\"noopener\" aria-label=\"Bagikan ke Telegram\">{}</a>\
+<button class=\"share-btn\" type=\"button\" onclick=\"copyLink(this)\" aria-label=\"Salin tautan\">{}</button></div>\
+<script>function copyLink(b){{var u='{}';function done(){{b.classList.add('copied');b.setAttribute('aria-label','Tautan tersalin');setTimeout(function(){{b.classList.remove('copied')}},1600)}}if(navigator.clipboard&&navigator.clipboard.writeText){{navigator.clipboard.writeText(u).then(done).catch(done)}}else{{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{{document.execCommand('copy')}}catch(e){{}}t.remove();done()}}}}</script>",
+        esc(&format!("{} {}", share_text, page_url).replace(' ', "%20")),
+        icon("message-circle", 18),
+        esc(&page_url),
+        esc(&share_text.replace(' ', "%20")),
+        icon("send", 18),
+        icon("link", 18),
+        esc(&page_url),
+    );
+
+    // --- 6. Sebelumnya/berikutnya + proyek terkait ---
+    let ordered = query_rows(
+        conn,
+        &format!("{} WHERE p.is_active = 1 ORDER BY p.sort_order, p.id DESC", PROJECT_SELECT),
+        &[],
+    );
+    let pos = ordered.iter().position(|r| v_i64(r, "id") == v_i64(&row, "id"));
+    let nav_card = |r: &Row, dir: &str, arrow: &str| -> String {
+        format!(
+            "<a class=\"pn-card\" href=\"/portfolio/{}\"><span class=\"pn-dir\">{} {}</span><b>{}</b></a>",
+            esc(&v_str(r, "slug")),
+            arrow,
+            dir,
+            esc(&v_str(r, "title"))
+        )
+    };
+    let prev_next = match pos {
+        Some(i) => {
+            let prev = if i > 0 { nav_card(&ordered[i - 1], "Sebelumnya", &icon("arrow-left", 15)) } else { String::new() };
+            let next = if i + 1 < ordered.len() { nav_card(&ordered[i + 1], "Berikutnya", &icon("arrow-right", 15)) } else { String::new() };
+            if prev.is_empty() && next.is_empty() {
+                String::new()
+            } else {
+                format!("<nav class=\"pn-nav\">{}{}</nav>", prev, next)
+            }
+        }
+        None => String::new(),
+    };
+    let related = {
+        let cat_id = v_i64(&row, "category_id");
+        let mut rel: Vec<&Row> = ordered
+            .iter()
+            .filter(|r| v_i64(r, "id") != v_i64(&row, "id") && cat_id > 0 && v_i64(r, "category_id") == cat_id)
+            .collect();
+        if rel.len() < 3 {
+            for r in ordered.iter().filter(|r| v_i64(r, "id") != v_i64(&row, "id") && v_i64(r, "is_featured") == 1) {
+                if !rel.iter().any(|x| v_i64(x, "id") == v_i64(r, "id")) {
+                    rel.push(r);
+                }
+                if rel.len() >= 3 {
+                    break;
+                }
+            }
+        }
+        rel.truncate(3);
+        if rel.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "<section class=\"case-sec wide\"><div class=\"kicker\">Jelajahi</div><h2>Proyek Terkait</h2><div class=\"grid\">{}</div></section>",
+                rel.iter().map(|r| project_card(r)).collect::<Vec<_>>().join("")
+            )
+        }
+    };
+
+    // --- 7. CTA penutup ---
+    let wa = setting(s, "whatsapp_number", "");
+    let cta = {
+        let wa_btn = if wa.is_empty() {
+            String::new()
+        } else {
+            let msg = format!(
+                "Halo Aldi, saya melihat proyek {} di portofolio Anda dan ingin diskusi proyek serupa.",
+                title
+            );
+            format!(
+                "<a class=\"btn\" href=\"https://wa.me/{}?text={}\" target=\"_blank\" rel=\"noopener\">{} Diskusi via WhatsApp</a>",
+                esc(wa),
+                esc(&msg.replace(' ', "%20")),
+                icon("message-circle", 16)
+            )
+        };
+        format!(
+            "<section class=\"cta-box\"><h2>Punya proyek serupa?</h2><p>Saya membantu membangun marketplace, aplikasi UMKM, bot Telegram, dan integrasi QRIS — dari ide sampai live dan terawat.</p><div class=\"case-head-btns\">{}<a class=\"btn ghost\" href=\"/contact\">Hubungi Saya</a></div></section>",
+            wa_btn
+        )
+    };
+
+    let body = format!(
+        r#"<section class="block case-top"><div class="container">
+<a class="back-link" href="/portfolio">{back} Kembali ke Portofolio</a>
+{case_head}
+{info_bar}
+<article class="case-body">
+{summary}
+{problem}
+{solution}
+{features}
+{gallery}
+{results}
+{tech_section}
+{share}
+</article>
+{prev_next}
+{related}
+{cta}
+</div></section>"#,
+        back = icon("arrow-left", 16),
+        case_head = case_head,
+        info_bar = info_bar,
+        summary = summary,
+        problem = problem,
+        solution = solution,
+        features = features,
+        gallery = gallery,
+        results = results,
+        tech_section = tech_section,
+        share = share,
+        prev_next = prev_next,
+        related = related,
+        cta = cta,
+    );
+    Some(layout_og(
         s,
-        &v_str(&row, "title"),
-        &excerpt(&v_str(&row, "short_description"), 150),
+        &title,
+        &excerpt(&short, 150),
         "portfolio",
         &body,
+        if og_image.is_empty() { None } else { Some(&og_image) },
+        Some(&page_url),
     ))
 }
 

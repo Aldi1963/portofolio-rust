@@ -493,6 +493,82 @@ html[data-theme="light"] .login-back{color:#0052cc}
 .article{max-width:820px;margin:0 auto}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px}
 @media(max-width:768px){.contact-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.page-head{padding:110px 0 32px}}
+
+/* ===== Detail proyek: studi kasus ===== */
+.case-top{padding-top:110px}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:600;margin-bottom:18px}
+.case-head{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--glass-border);background:var(--bg3)}
+.case-banner{width:100%;aspect-ratio:16/9;object-fit:cover}
+.case-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,12,.18) 0%,rgba(5,5,12,.55) 55%,rgba(5,5,12,.88) 100%)}
+.case-head-inner{position:absolute;left:0;right:0;bottom:0;padding:26px 28px;color:#fff}
+.case-head.no-img .case-head-inner{position:static;color:var(--text)}
+.case-head-inner h1{font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.15;margin:10px 0 8px;color:#fff}
+.case-head.no-img h1{color:var(--text)}
+.case-short{color:rgba(255,255,255,.85);max-width:640px;margin-bottom:16px}
+.case-head.no-img .case-short{color:var(--text2)}
+.chip.on-img{background:rgba(255,107,0,.92);color:#fff}
+.btn.ghost.on-img{border-color:#fff;color:#fff}
+.btn.ghost.on-img:hover{background:#fff;color:#1a1a2e}
+.case-head-btns{display:flex;flex-wrap:wrap;gap:10px}
+.info-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--glass-border);border:1px solid var(--glass-border);border-radius:var(--radius);overflow:hidden;margin:22px 0 8px}
+.info-item{background:var(--glass);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.info-item span{font-size:.72rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600}
+.info-item b{font-size:.92rem;color:var(--text);line-height:1.4}
+.views-b{display:inline-flex;align-items:center;gap:6px}
+.case-body{max-width:680px;margin:0 auto}
+.case-sec{margin-top:44px}
+.case-sec.wide{max-width:none}
+.case-sec h2{font-size:1.45rem;margin-bottom:14px;color:var(--text)}
+.case-sec .kicker{margin-bottom:4px}
+.feat-list{display:flex;flex-direction:column;gap:10px}
+.feat-list li{display:flex;gap:10px;align-items:flex-start;color:var(--text2)}
+.feat-list li .ic{color:var(--accent);margin-top:3px}
+.gal-strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;-webkit-overflow-scrolling:touch}
+.gal-item{flex:0 0 min(78%,420px);scroll-snap-align:start;margin:0}
+.gal-item img{width:100%;height:400px;border-radius:var(--radius);border:1px solid var(--glass-border);object-fit:contain;background:var(--bg3)}
+.tech-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tech-card{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius)}
+.tech-card-ic{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;background:var(--bg3);color:var(--accent)}
+.tech-card-tx{display:flex;flex-direction:column;min-width:0}
+.tech-card-tx b{font-size:.92rem;color:var(--text)}
+.tech-card-tx small{font-size:.78rem;color:var(--muted)}
+.share-row{display:flex;align-items:center;gap:10px;margin-top:44px;color:var(--text2);font-size:.9rem;font-weight:600}
+.share-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--glass);border:1px solid var(--glass-border);color:var(--text);cursor:pointer;transition:var(--transition)}
+.share-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.share-btn.copied{background:var(--success);color:#fff;border-color:var(--success)}
+.pn-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:48px}
+.pn-card{display:flex;flex-direction:column;gap:4px;padding:18px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);color:var(--text)}
+.pn-card:last-child{text-align:right;align-items:flex-end}
+.pn-card:hover{border-color:var(--accent);color:var(--text)}
+.pn-dir{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600}
+.pn-card b{font-size:1rem;line-height:1.35}
+.cta-box{margin-top:48px;padding:34px 28px;text-align:center;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius)}
+.cta-box h2{margin-bottom:10px;color:var(--text)}
+.cta-box p{color:var(--text2);max-width:520px;margin:0 auto 20px}
+.cta-box .case-head-btns{justify-content:center}
+@media(max-width:640px){
+  .case-head-inner{padding:18px}
+  .case-banner{aspect-ratio:4/3}
+  .info-bar{grid-template-columns:1fr 1fr}
+  .tech-grid{grid-template-columns:1fr}
+  .pn-nav{grid-template-columns:1fr}
+  .pn-card:last-child{text-align:left;align-items:flex-start}
+  .gal-item{flex-basis:82%}
+}
+
+/* ===== Skill: satu kartu, baris rapat ===== */
+.skills-card{background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--radius);padding:8px 22px}
+.skill-rows{display:grid;grid-template-columns:1fr;column-gap:36px}
+.skill-row{padding:11px 0;border-bottom:1px solid var(--glass-border)}
+.skill-row:last-child{border-bottom:none}
+.skill-row-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.skill-row-head b{font-weight:600;font-size:.9rem}
+.skill-pct{font-size:.85rem;color:var(--accent);font-weight:700;flex:none}
+.bar.thin{height:5px}
+@media(min-width:760px){
+  .skill-rows{grid-template-columns:1fr 1fr}
+  .skill-row:nth-last-child(2):nth-child(odd){border-bottom:none}
+}
 "#;
 
 pub const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#ff6b00"/><text x="50" y="70" font-size="58" font-family="Arial,sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">A</text></svg>"##;
