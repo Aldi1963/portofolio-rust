@@ -49,15 +49,20 @@ pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -
     .collect::<Vec<_>>()
     .join("");
 
+    let full_title = if active == "home" {
+        format!("{} — {}", owner, setting(s, "owner_title", "Software Developer"))
+    } else {
+        format!("{} — {}", title, site_name)
+    };
     format!(
         r#"<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} — {site}</title>
+<title>{full_title}</title>
 <meta name="description" content="{desc}">
-<meta property="og:title" content="{title} — {site}">
+<meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -105,7 +110,7 @@ function toggleTheme(){{var h=document.documentElement;var t=h.dataset.theme==='
 </script>
 </body>
 </html>"#,
-        title = esc(title),
+        full_title = esc(&full_title),
         site = esc(site_name),
         desc = esc(desc),
         owner = esc(owner),
@@ -299,10 +304,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 <div class="skills">{skills}</div>
 </div></section>
 
-<section class="block"><div class="container">
-<div class="sec-head"><div class="kicker">Testimoni</div><h2>Kata Klien</h2></div>
-<div class="grid">{testimonials}</div>
-</div></section>
+{testimonials_section}
 
 <section class="block soft"><div class="container">
 <div class="sec-head"><div class="kicker">Blog</div><h2>Tulisan Terbaru</h2></div>
@@ -327,10 +329,10 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         hero_title = esc(setting(s, "hero_title", "Hi, I am Aldi")),
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
-            stat("stats_projects", "Proyek Selesai"),
-            stat("stats_clients", "Klien Puas"),
-            stat("stats_experience", "Tahun Pengalaman"),
-            stat("stats_awards", "Penghargaan"),
+            stat("stats_projects", "Proyek Dibangun"),
+            stat("stats_clients", "Produk Live"),
+            stat("stats_experience", "Teknologi Inti"),
+            stat("stats_awards", "Repo GitHub"),
         ]
         .join(""),
         projects = featured.iter().map(project_card).collect::<Vec<_>>().join(""),
@@ -346,27 +348,34 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             })
             .collect::<Vec<_>>()
             .join(""),
-        testimonials = testimonials
-            .iter()
-            .map(|r| {
-                let rating = v_i64(r, "rating").clamp(0, 5);
-                let stars = icon_filled("star", 16).repeat(rating as usize)
-                    + &icon("star", 16).repeat((5 - rating) as usize);
-                format!(
-                    "<article class=\"card testi\"><div class=\"stars\">{}</div><p>“{}”</p><div class=\"who\"><b>{}</b><span>{}{}</span></div></article>",
-                    stars,
-                    esc(&v_str(r, "content")),
-                    esc(&v_str(r, "client_name")),
-                    esc(&v_str(r, "client_position")),
-                    if v_str(r, "client_company").is_empty() {
-                        String::new()
-                    } else {
-                        format!(", {}", esc(&v_str(r, "client_company")))
-                    }
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(""),
+        testimonials_section = if testimonials.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "<section class=\"block\"><div class=\"container\">\n<div class=\"sec-head\"><div class=\"kicker\">Testimoni</div><h2>Kata Klien</h2></div>\n<div class=\"grid\">{}</div>\n</div></section>",
+                testimonials
+                    .iter()
+                    .map(|r| {
+                        let rating = v_i64(r, "rating").clamp(0, 5);
+                        let stars = icon_filled("star", 16).repeat(rating as usize)
+                            + &icon("star", 16).repeat((5 - rating) as usize);
+                        format!(
+                            "<article class=\"card testi\"><div class=\"stars\">{}</div><p>“{}”</p><div class=\"who\"><b>{}</b><span>{}{}</span></div></article>",
+                            stars,
+                            esc(&v_str(r, "content")),
+                            esc(&v_str(r, "client_name")),
+                            esc(&v_str(r, "client_position")),
+                            if v_str(r, "client_company").is_empty() {
+                                String::new()
+                            } else {
+                                format!(", {}", esc(&v_str(r, "client_company")))
+                            }
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("")
+            )
+        },
         posts = posts.iter().map(blog_card).collect::<Vec<_>>().join(""),
         typing_js = typing_js,
     );
