@@ -1079,7 +1079,7 @@ const SETTING_FIELDS: &[(&str, &str, bool)] = &[
     ("owner_phone", "Telepon", false),
     ("owner_address", "Alamat", false),
     ("owner_bio", "Bio", true),
-    ("owner_avatar", "URL Foto Profil", false),
+    ("owner_avatar", "URL Foto Profil (halaman Tentang)", false),
     ("hero_description", "Deskripsi Hero", true),
     ("stats_projects", "Statistik: Proyek", false),
     ("stats_clients", "Statistik: Klien", false),

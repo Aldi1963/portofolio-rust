@@ -420,19 +420,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         Some((first, rest)) => format!("{}<br>{}", esc(first), esc(rest)),
         None => esc(owner_name),
     };
-    let owner_avatar = setting(s, "owner_avatar", "");
-    let (hero_grid_cls, hero_photo) = if owner_avatar.trim().is_empty() {
-        ("hero-grid solo".to_string(), String::new())
-    } else {
-        (
-            "hero-grid".to_string(),
-            format!(
-                "<figure class=\"hero-photo\"><img src=\"{}\" alt=\"{}\"></figure>",
-                esc(owner_avatar),
-                esc(owner_name)
-            ),
-        )
-    };
+    // Hero beranda tanpa foto profil — foto hanya tampil di halaman Tentang.
     let wa_num = setting(s, "whatsapp_number", "");
     let contact_btn = if wa_num.trim().is_empty() {
         "<a class=\"btn ghost lg\" href=\"/contact\">Hubungi Saya</a>".to_string()
@@ -457,14 +445,13 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         r#"
 <section class="hero">
 <canvas class="globe-canvas" aria-hidden="true"></canvas>
-<div class="container"><div class="{hero_grid_cls}">
+<div class="container"><div class="hero-grid">
 <div class="hero-text">
 <p class="hero-greet">Halo Semua 👋, Saya</p>
 <h1>{hero_name}</h1>
 <p class="hero-role">{owner_title} <a href="https://clidi.net" target="_blank" rel="noopener">Clipku Market (clidi.net)</a></p>
 <p class="desc">{hero_desc}</p>
 </div>
-{hero_photo}
 <div class="hero-cta">
 <div class="hero-buttons">
 <a class="btn lg" href="/portfolio">Lihat Proyek</a>
@@ -532,10 +519,8 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         })
         .collect::<Vec<_>>()
         .join(""),
-        hero_grid_cls = hero_grid_cls,
         hero_name = hero_name,
         owner_title = esc(setting(s, "owner_title", "Software Developer")),
-        hero_photo = hero_photo,
         contact_btn = contact_btn,
         globe = GLOBE_SCRIPT,
         hero_desc = esc(setting(s, "hero_description", "")),
