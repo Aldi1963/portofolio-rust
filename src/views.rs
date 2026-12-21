@@ -79,7 +79,7 @@ pub fn layout_og(
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
-{og_extra}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{og_extra}<link rel="icon" href="/favicon.svg?v=biru" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
