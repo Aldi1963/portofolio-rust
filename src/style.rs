@@ -134,7 +134,7 @@ html[data-theme="light"] .cloud{background:rgba(148,163,184,.12);box-shadow:0 0 
 .card .thumb{height:190px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--accent);position:relative;overflow:hidden}
 .card .thumb img{width:100%;height:100%;object-fit:cover;transition:all .5s cubic-bezier(.4,0,.2,1)}
 .card:hover .thumb img{transform:scale(1.05)}
-.thumb-badge{position:absolute;top:12px;left:12px;padding:4px 12px;background:var(--accent);color:#fff;font-size:.72rem;font-weight:600;border-radius:20px;z-index:2}
+.thumb-badge{position:absolute;top:12px;right:12px;padding:4px 12px;background:var(--accent);color:#fff;font-size:.72rem;font-weight:600;border-radius:20px;z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .card .body{padding:18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card .cat{font-size:.72rem;color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:1px}
 .card h3{font-size:1.05rem;font-weight:700;line-height:1.4}
