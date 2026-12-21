@@ -4,3 +4,5 @@
 *.db-shm
 uploads/*
 !uploads/.gitkeep
+!uploads/og-default.jpg
+!uploads/og-about.jpg

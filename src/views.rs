@@ -114,8 +114,56 @@ fn nav_link(active: &str, key: &str, href: &str, label: &str) -> String {
     format!("<a href=\"{}\"{}>{}</a>", href, cls, label)
 }
 
+/// Basis URL publik situs untuk URL absolut OG/kanonis.
+/// Diambil dari pengaturan `site_url`; bawaan domain utama portofolio.
+pub fn site_base(s: &Settings) -> String {
+    let u = setting(s, "site_url", "https://aldi.clidi.net");
+    let u = u.trim().trim_end_matches('/');
+    if u.is_empty() {
+        "https://aldi.clidi.net".to_string()
+    } else {
+        u.to_string()
+    }
+}
+
+/// Ubah jalur lokal ("/uploads/x.jpg" / "uploads/x.jpg") menjadi URL absolut.
+/// URL yang sudah absolut diteruskan apa adanya.
+pub fn abs_url(s: &Settings, path: &str) -> String {
+    let p = path.trim();
+    if p.starts_with("http://") || p.starts_with("https://") {
+        return p.to_string();
+    }
+    format!("{}/{}", site_base(s), p.trim_start_matches('/'))
+}
+
 pub fn layout(s: &Settings, title: &str, desc: &str, active: &str, body: &str) -> String {
-    layout_og(s, title, desc, active, body, None, None)
+    // Setiap halaman publik wajib punya gambar pratinjau tautan (WhatsApp,
+    // Telegram, Facebook membaca og:image; tanpa itu pratinjau tampil polos).
+    let (path, img) = match active {
+        "home" => ("/", "/uploads/og-default.jpg"),
+        "about" => ("/about", "/uploads/og-about.jpg"),
+        "portfolio" => ("/portfolio", "/uploads/og-default.jpg"),
+        "blog" => ("/blog", "/uploads/og-default.jpg"),
+        "services" => ("/services", "/uploads/og-default.jpg"),
+        "contact" => ("/contact", "/uploads/og-default.jpg"),
+        _ => ("", "/uploads/og-default.jpg"),
+    };
+    let og_image = abs_url(s, img);
+    let canonical = if path.is_empty() {
+        None
+    } else {
+        Some(abs_url(s, path))
+    };
+    layout_og(
+        s,
+        title,
+        desc,
+        active,
+        body,
+        Some(&og_image),
+        canonical.as_deref(),
+        "website",
+    )
 }
 
 /// Layout dengan gambar OG + URL kanonis opsional (halaman detail proyek/blog).
@@ -127,6 +175,7 @@ pub fn layout_og(
     body: &str,
     og_image: Option<&str>,
     canonical: Option<&str>,
+    og_type: &str,
 ) -> String {
     let site_name = setting(s, "site_name", "Aldi Portfolio");
     let owner = setting(s, "owner_name", "Aldi");
@@ -180,7 +229,12 @@ pub fn layout_og(
 <meta name="description" content="{desc}">
 <meta property="og:title" content="{full_title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="{site_name}">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{full_title}">
+<meta name="twitter:description" content="{desc}">
 {og_extra}<link rel="icon" href="/favicon.svg?v=biru" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -244,15 +298,41 @@ document.querySelectorAll('#menu a').forEach(function(a){{a.addEventListener('cl
         cssv = crate::style::css_version(),
         full_title = esc(&full_title),
         desc = esc(desc),
+        og_type = esc(og_type),
+        site_name = esc(&site_name),
         og_extra = {
-            let mut x = String::new();
-            if let Some(img) = og_image {
-                if !img.is_empty() {
-                    x.push_str(&format!(
-                        "<meta property=\"og:image\" content=\"{}\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n",
-                        esc(img)
-                    ));
+            // Gambar pratinjau selalu ada: halaman tanpa gambar khusus
+            // memakai og-default 1200x630 agar WhatsApp/Telegram/Facebook
+            // menampilkan foto, bukan kartu polos.
+            let img_owned;
+            let img = match og_image {
+                Some(i) if !i.trim().is_empty() => i,
+                _ => {
+                    img_owned = abs_url(s, "/uploads/og-default.jpg");
+                    &img_owned
                 }
+            };
+            let img_abs = abs_url(s, img);
+            let is_default = img_abs.ends_with("/uploads/og-default.jpg")
+                || img_abs.ends_with("/uploads/og-about.jpg");
+            let mut x = format!(
+                "<meta property=\"og:image\" content=\"{u}\">\n\
+<meta property=\"og:image:secure_url\" content=\"{u}\">\n\
+<meta property=\"og:image:alt\" content=\"{alt}\">\n\
+<meta name=\"twitter:image\" content=\"{u}\">\n",
+                u = esc(&img_abs),
+                alt = esc(&full_title),
+            );
+            if img_abs.ends_with(".jpg") || img_abs.ends_with(".jpeg") {
+                x.push_str("<meta property=\"og:image:type\" content=\"image/jpeg\">\n");
+            } else if img_abs.ends_with(".png") {
+                x.push_str("<meta property=\"og:image:type\" content=\"image/png\">\n");
+            }
+            if is_default {
+                x.push_str(
+                    "<meta property=\"og:image:width\" content=\"1200\">\n\
+<meta property=\"og:image:height\" content=\"630\">\n",
+                );
             }
             if let Some(url) = canonical {
                 if !url.is_empty() {
@@ -922,12 +1002,10 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
     let page_url = format!("{}/portfolio/{}", base_url.trim_end_matches('/'), slug);
     let og_image = {
         let t = v_str(&row, "thumbnail");
-        if t.is_empty() {
-            String::new()
-        } else if t.starts_with("http") {
-            t
+        if t.trim().is_empty() {
+            abs_url(s, "/uploads/og-default.jpg")
         } else {
-            format!("{}{}", base_url.trim_end_matches('/'), t)
+            abs_url(s, &t)
         }
     };
 
@@ -1257,8 +1335,9 @@ pub fn portfolio_detail(conn: &Connection, s: &Settings, slug: &str, base_url: &
         &excerpt(&short, 150),
         "portfolio",
         &body,
-        if og_image.is_empty() { None } else { Some(&og_image) },
+        Some(&og_image),
         Some(&page_url),
+        "article",
     ))
 }
 
@@ -1411,12 +1490,24 @@ pub fn blog_detail(conn: &Connection, s: &Settings, slug: &str, flash: &str) -> 
         cal = icon("calendar", 15),
         eye = icon("eye", 15),
     );
-    Some(layout(
+    let og_image = {
+        let t = v_str(&row, "thumbnail");
+        if t.trim().is_empty() {
+            abs_url(s, "/uploads/og-default.jpg")
+        } else {
+            abs_url(s, &t)
+        }
+    };
+    let page_url = abs_url(s, &format!("/blog/{}", slug));
+    Some(layout_og(
         s,
         &v_str(&row, "title"),
         &excerpt(&v_str(&row, "excerpt"), 150),
         "blog",
         &body,
+        Some(&og_image),
+        Some(&page_url),
+        "article",
     ))
 }
 

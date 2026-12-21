@@ -356,6 +356,7 @@ INSERT OR IGNORE INTO categories (name, slug, type, description, color, sort_ord
 
 INSERT OR IGNORE INTO settings (setting_key, setting_value, setting_group) VALUES
 ('site_name', 'Aldi Portfolio', 'general'),
+('site_url', 'https://aldi.clidi.net', 'general'),
 ('site_tagline', 'Full Stack Developer & Designer', 'general'),
 ('site_description', 'Professional portfolio website showcasing my projects, skills, and services as a full stack developer.', 'general'),
 ('owner_name', 'Aldi', 'profile'),
