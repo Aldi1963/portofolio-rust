@@ -605,9 +605,10 @@ html[data-theme="light"] .login-back{color:#0052cc}
 .tl2-type.badge-education{background:rgba(16,185,129,.18);color:var(--success)}
 .tl2-type.badge-certification{background:rgba(245,158,11,.18);color:var(--warning)}
 .tl2-title{font-size:1.08rem;font-weight:700;margin-bottom:5px;color:var(--text);line-height:1.35}
-.tl2-org{font-size:.86rem;color:var(--text2);margin-bottom:9px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.tl2-org em{font-style:italic;font-weight:500}
-.tl2-loc{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}
+.tl2-org{font-size:.86rem;color:var(--text2);margin-bottom:9px;display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+.tl2-org>.ic{margin-top:3px;flex:none}
+.tl2-org em{font-style:italic;font-weight:500;flex:1 1 auto}
+.tl2-loc{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted);flex-basis:100%;padding-left:21px}
 .tl2-desc{font-size:.9rem;color:var(--text2);line-height:1.75}
 .tl2-desc strong{color:var(--text);font-weight:700}
 .tl2-points{display:flex;flex-direction:column;gap:7px;margin-top:12px}

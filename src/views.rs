@@ -562,15 +562,19 @@ fn timeline_html(experience: &[Row]) -> String {
                 _ => ("Pengalaman", "briefcase"),
             };
             let current = v_i64(r, "is_current") == 1;
+            let start = v_str(r, "start_date");
             let period = if current {
                 format!(
                     "{} — <span class=\"badge-current\">Sekarang</span>",
-                    esc(&short_date_id(&v_str(r, "start_date")))
+                    esc(&short_date_id(&start))
                 )
+            } else if start.trim().is_empty() {
+                // Tanpa tahun mulai yang pasti: tampilkan tahun lulus saja.
+                format!("Lulus {}", esc(&short_date_id(&v_str(r, "end_date"))))
             } else {
                 format!(
                     "{} — {}",
-                    esc(&short_date_id(&v_str(r, "start_date"))),
+                    esc(&short_date_id(&start)),
                     esc(&short_date_id(&v_str(r, "end_date")))
                 )
             };
