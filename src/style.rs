@@ -358,7 +358,7 @@ td .del{color:#f87171;background:none;border:none;cursor:pointer;font-family:var
 .kebab-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--adm-border-strong);background:var(--adm-surface2);color:var(--adm-text);cursor:pointer}
 .kebab-btn:hover{background:var(--adm-surface3)}
 .kebab-btn[aria-expanded="true"]{background:var(--adm-surface3);border-color:rgba(0,102,255,.55)}
-.row-menu-list{position:fixed;z-index:1000;min-width:190px;background:var(--adm-menu);border:1px solid var(--adm-border-strong);border-radius:12px;box-shadow:var(--adm-shadow);padding:6px}
+.row-menu-list{position:fixed;z-index:10050;min-width:190px;max-width:calc(100vw - 16px);background:var(--adm-menu);border:1px solid var(--adm-border-strong);border-radius:12px;box-shadow:var(--adm-shadow);padding:6px}
 .row-menu-list form{margin:0}
 .menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:none;border-radius:8px;background:none;color:var(--adm-text);font-family:var(--font);font-size:.9rem;text-align:left;text-decoration:none;cursor:pointer;box-sizing:border-box}
 .menu-item:hover{background:var(--adm-hover)}

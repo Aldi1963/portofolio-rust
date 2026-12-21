@@ -66,12 +66,15 @@ function closeRowMenus(except){{
     if (m !== except) {{ m.hidden = true; }}
   }});
   document.querySelectorAll('.kebab-btn').forEach(function(b){{
-    if (!except || b.parentElement.querySelector('.row-menu-list') !== except) {{
+    if (!except || b._menu !== except) {{
       b.setAttribute('aria-expanded', 'false');
     }}
   }});
 }}
 function placeRowMenu(btn, menu){{
+  // Menu dipindah ke body agar tidak tertimpa sel sticky kolom Aksi
+  // (konteks tumpukan sel sticky membuat z-index menu bersifat lokal).
+  if (menu.parentElement !== document.body) {{ document.body.appendChild(menu); }}
   var r = btn.getBoundingClientRect();
   menu.style.visibility = 'hidden';
   menu.hidden = false;
@@ -86,7 +89,8 @@ function placeRowMenu(btn, menu){{
 document.addEventListener('click', function(ev){{
   var btn = ev.target.closest('.kebab-btn');
   if (btn) {{
-    var menu = btn.parentElement.querySelector('.row-menu-list');
+    if (!btn._menu) {{ btn._menu = btn.parentElement.querySelector('.row-menu-list'); }}
+    var menu = btn._menu;
     var wasHidden = menu.hidden;
     closeRowMenus(null);
     if (wasHidden) {{
