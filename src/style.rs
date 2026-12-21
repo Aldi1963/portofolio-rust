@@ -196,8 +196,6 @@ html[data-theme="light"] .chip{color:#a63f00}
 /* Services / pricing */
 .service{padding:36px 28px;text-align:center;align-items:center;overflow:visible}
 .service:hover{transform:translateY(-8px)}
-.service.popular{border-color:var(--accent-line);box-shadow:0 0 24px rgba(255,107,0,.16)}
-.service .badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);padding:5px 16px;background:var(--accent);color:#fff;border-radius:20px;font-size:.75rem;font-weight:600;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
 .service .icon{color:var(--accent);margin-bottom:16px;line-height:1}
 .service h3{font-size:1.3rem;margin-bottom:8px}
 .service p{font-size:.9rem;color:var(--text2);margin-bottom:20px}

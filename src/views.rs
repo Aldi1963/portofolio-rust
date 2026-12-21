@@ -1359,22 +1359,15 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
             } else {
                 "<div class=\"price\">Hubungi saya</div>".to_string()
             };
-            let badge = if v_i64(r, "is_popular") == 1 {
-                format!("<span class=\"chip badge\">{} Populer</span>", icon_filled("star", 13))
-            } else {
-                String::new()
-            };
             format!(
-                r#"<article class="card service{popular}">{badge}
+                r#"<article class="card service">
 <div class="icon">{icon}</div>
 <h3>{title}</h3>
 <p>{desc}</p>
 {price}
 <ul>{features}</ul>
-<a class="btn{btn_ghost}" href="/contact?subjek={subject}">Pesan Layanan</a>
+<a class="btn" href="/contact?subjek={subject}">Pesan Layanan</a>
 </article>"#,
-                popular = if v_i64(r, "is_popular") == 1 { " popular" } else { "" },
-                badge = badge,
                 icon = {
                     let i = v_str(r, "icon");
                     if has_icon(&i) {
@@ -1389,7 +1382,6 @@ pub fn services_page(conn: &Connection, s: &Settings) -> String {
                 desc = esc(&v_str(r, "description")),
                 price = price_html,
                 features = features,
-                btn_ghost = if v_i64(r, "is_popular") == 1 { "" } else { " ghost" },
                 subject = esc(&v_str(r, "title").replace(' ', "%20")),
             )
         })

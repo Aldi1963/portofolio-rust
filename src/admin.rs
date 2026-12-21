@@ -430,7 +430,7 @@ pub fn entities() -> Vec<Entity> {
             key: "services",
             table: "services",
             title: "Layanan",
-            list_cols: vec![("title", "Judul"), ("price", "Harga"), ("is_popular", "Populer"), ("is_active", "Aktif")],
+            list_cols: vec![("title", "Judul"), ("price", "Harga"), ("is_active", "Aktif")],
             fields: vec![
                 f("title", "Judul *", Kind::Text),
                 f("slug", "Slug (kosongkan = otomatis)", Kind::Text),
@@ -440,7 +440,6 @@ pub fn entities() -> Vec<Entity> {
                 f("sort_order", "Urutan", Kind::Number),
                 ff("description", "Deskripsi", Kind::TextArea),
                 ff("features", "Fitur (pisah koma)", Kind::TextArea),
-                f("is_popular", "Populer", Kind::Checkbox),
                 f("is_active", "Aktif", Kind::Checkbox),
             ],
             order: "sort_order, id",
@@ -523,7 +522,7 @@ pub fn find_entity(key: &str) -> Option<Entity> {
 
 fn cell_text(row: &Row, col: &str) -> String {
     match col {
-        "is_active" | "is_popular" | "is_featured" | "is_current" => {
+        "is_active" | "is_featured" | "is_current" => {
             if v_i64(row, col) == 1 {
                 "<span class=\"pill green\">Ya</span>".to_string()
             } else {
