@@ -84,7 +84,7 @@ pub fn layout_og(
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css?v={cssv}">
-<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}</script>
 </head>
 <body>
 <header class="nav" id="navbar"><div class="container nav-inner">
@@ -312,24 +312,33 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         &[],
     );
 
-    let typing: Vec<String> = setting(s, "hero_typing_texts", "")
-        .split(',')
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty())
-        .collect();
-    let typing_js = typing
-        .iter()
-        .map(|t| format!("{:?}", t))
-        .collect::<Vec<_>>()
-        .join(",");
-
-    let subtitle_raw = setting(s, "hero_subtitle", "");
-    let hero_badge = if subtitle_raw.trim().is_empty() {
-        String::new()
+    // Hero model sapaan: "Halo Semua 👋, Saya" + nama besar + baris peran.
+    let owner_name = setting(s, "owner_name", "Aldi Irawan");
+    let hero_name = match owner_name.split_once(' ') {
+        Some((first, rest)) => format!("{}<br>{}", esc(first), esc(rest)),
+        None => esc(owner_name),
+    };
+    let owner_avatar = setting(s, "owner_avatar", "");
+    let (hero_grid_cls, hero_photo) = if owner_avatar.trim().is_empty() {
+        ("hero-grid solo".to_string(), String::new())
+    } else {
+        (
+            "hero-grid".to_string(),
+            format!(
+                "<figure class=\"hero-photo\"><img src=\"{}\" alt=\"{}\"></figure>",
+                esc(owner_avatar),
+                esc(owner_name)
+            ),
+        )
+    };
+    let wa_num = setting(s, "whatsapp_number", "");
+    let contact_btn = if wa_num.trim().is_empty() {
+        "<a class=\"btn ghost lg\" href=\"/contact\">Hubungi Saya</a>".to_string()
     } else {
         format!(
-            "<div class=\"hero-badge\"><span class=\"badge-dot\"></span>{}</div>",
-            esc(subtitle_raw)
+            "<a class=\"btn ghost lg\" href=\"https://wa.me/{}?text={}\" target=\"_blank\" rel=\"noopener\">Hubungi Saya</a>",
+            esc(wa_num),
+            esc(&setting(s, "whatsapp_message", "Halo Aldi, saya ingin diskusi proyek.").replace(' ', "%20"))
         )
     };
 
@@ -345,19 +354,22 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
     let body = format!(
         r#"
 <section class="hero">
-<div class="hero-clouds"><div class="cloud cloud-1"></div><div class="cloud cloud-2"></div><div class="cloud cloud-3"></div><div class="cloud cloud-4"></div><div class="cloud cloud-5"></div></div>
-<div class="container"><div class="hero-content">
-{hero_badge}
-<h1>{hero_title}</h1>
-<div class="typing"><b id="typed"></b><span class="cursor">|</span></div>
+<div class="container"><div class="{hero_grid_cls}">
+<div class="hero-text">
+<p class="hero-greet">Halo Semua 👋, Saya</p>
+<h1>{hero_name}</h1>
+<p class="hero-role">{owner_title} <a href="https://clidi.net" target="_blank" rel="noopener">Clipku Market (clidi.net)</a></p>
 <p class="desc">{hero_desc}</p>
+</div>
+{hero_photo}
+<div class="hero-cta">
 <div class="hero-buttons">
-<a class="btn lg" href="/portfolio">Lihat Portofolio</a>
-<a class="btn ghost lg" href="/contact">Hubungi Saya</a>
+<a class="btn lg" href="/portfolio">Lihat Proyek</a>
+{contact_btn}
 </div>
 <div class="hero-social">{socials}</div>
+</div>
 </div></div>
-<div class="hero-scroll"><span>Scroll</span>{chev}</div>
 </section>
 
 <section class="stats-section"><div class="container">
@@ -394,20 +406,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 </div>
 </div>
 </div></section>
-<script>
-(function(){{
-  var words=[{typing_js}]; if(!words.length) return;
-  var el=document.getElementById('typed'), wi=0, ci=0, del=false;
-  function tick(){{
-    var w=words[wi];
-    el.textContent=w.slice(0,ci);
-    if(!del){{ ci++; if(ci>w.length){{del=true; return setTimeout(tick,1600);}} }}
-    else{{ ci--; if(ci===0){{del=false; wi=(wi+1)%words.length;}} }}
-    setTimeout(tick, del?38:75);
-  }}
-  tick();
-}})();
-</script>"#,
+"#,
         socials = [
             ("social_github", "github", "GitHub"),
             ("social_linkedin", "linkedin", "LinkedIn"),
@@ -430,9 +429,11 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         })
         .collect::<Vec<_>>()
         .join(""),
-        chev = icon("chevron-down", 20),
-        hero_badge = hero_badge,
-        hero_title = esc(setting(s, "hero_title", "Hi, I am Aldi")),
+        hero_grid_cls = hero_grid_cls,
+        hero_name = hero_name,
+        owner_title = esc(setting(s, "owner_title", "Software Developer")),
+        hero_photo = hero_photo,
+        contact_btn = contact_btn,
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
             stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
@@ -492,7 +493,6 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
             )
         },
         posts = posts.iter().map(blog_card).collect::<Vec<_>>().join(""),
-        typing_js = typing_js,
     );
     layout(
         s,

@@ -33,7 +33,7 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css?v={cssv}">
-<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}</script>
 </head>
 <body class="admin-body">
 <div class="admin-topbar">
@@ -225,7 +225,7 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css?v={cssv}">
-<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}</script>
 </head>
 <body class="admin-body">
 <div class="login-wrap"><div class="login-card">
@@ -1080,10 +1080,7 @@ const SETTING_FIELDS: &[(&str, &str, bool)] = &[
     ("owner_address", "Alamat", false),
     ("owner_bio", "Bio", true),
     ("owner_avatar", "URL Foto Profil", false),
-    ("hero_title", "Judul Hero", false),
-    ("hero_subtitle", "Subjudul Hero", false),
     ("hero_description", "Deskripsi Hero", true),
-    ("hero_typing_texts", "Teks Typing (pisah koma)", false),
     ("stats_projects", "Statistik: Proyek", false),
     ("stats_clients", "Statistik: Klien", false),
     ("stats_experience", "Statistik: Tahun Pengalaman", false),

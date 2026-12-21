@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS categories (
     slug TEXT NOT NULL UNIQUE,
     type TEXT NOT NULL DEFAULT 'project',
     description TEXT,
-    color TEXT DEFAULT '#f97316',
+    color TEXT DEFAULT '#2563eb',
     sort_order INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -237,7 +237,7 @@ CREATE TABLE IF NOT EXISTS skills (
     name TEXT NOT NULL UNIQUE,
     percentage INTEGER NOT NULL DEFAULT 80,
     category TEXT NOT NULL DEFAULT 'technical',
-    color TEXT DEFAULT '#f97316',
+    color TEXT DEFAULT '#2563eb',
     sort_order INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -346,11 +346,11 @@ INSERT OR IGNORE INTO blogs (category_id, title, slug, excerpt, content, tags, s
 
 const SEED_SQL: &str = r#"
 INSERT OR IGNORE INTO categories (name, slug, type, description, color, sort_order) VALUES
-('Web Development', 'web-development', 'project', 'Website and web application projects', '#f97316', 1),
+('Web Development', 'web-development', 'project', 'Website and web application projects', '#2563eb', 1),
 ('Mobile App', 'mobile-app', 'project', 'Mobile application projects', '#00cc88', 2),
 ('UI/UX Design', 'ui-ux-design', 'project', 'User interface and experience design', '#ff6600', 3),
 ('Branding', 'branding', 'project', 'Brand identity and logo design', '#cc00ff', 4),
-('Technology', 'technology', 'blog', 'Tech articles and tutorials', '#f97316', 1),
+('Technology', 'technology', 'blog', 'Tech articles and tutorials', '#0ea5e9', 1),
 ('Tutorial', 'tutorial', 'blog', 'Step by step guides', '#00cc88', 2),
 ('Tips & Tricks', 'tips-tricks', 'blog', 'Quick tips for developers', '#ff6600', 3);
 
