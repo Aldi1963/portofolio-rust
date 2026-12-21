@@ -26,7 +26,7 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
     var W=0,H=0,DPR=1,pts=[],links=[],yaw=0.6,running=false,raf=0,last=0,visible=true,col=colors();
     var fpsN=0,fpsT=0;
     function build(){
-      var N=W<640?150:240, GA=Math.PI*(3-Math.sqrt(5)); pts=[];
+      var N=W<640?180:280, GA=Math.PI*(3-Math.sqrt(5)); pts=[];
       for(var i=0;i<N;i++){var y=1-(i/(N-1))*2,r=Math.sqrt(Math.max(0,1-y*y)),t=GA*i;
         pts.push({x:Math.cos(t)*r,y:y,z:Math.sin(t)*r,node:(i%7===0),ph:(i*1.37)%6.283});}
       links=[];
@@ -47,7 +47,7 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
       build(); if(reduced||!running)draw(0);
     }
     function draw(t){
-      var cx=W*0.66, cy=H*0.64, R=Math.max(W,H)*0.80;
+      var cx=W*0.68, cy=H*0.62, R=Math.hypot(W,H)*0.52;
       var tilt=0.38+Math.sin(t*0.00007)*0.05;
       var cyaw=Math.cos(yaw),syaw=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
       var P=new Array(pts.length);
@@ -57,6 +57,8 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
         P[i]={x:cx+x*R,y:cy-y*R,z:z};}
       ctx.clearRect(0,0,W,H);
       var s=col.scale, base=Math.max(0.9,R/330);
+      ctx.strokeStyle='rgba('+col.rgb+','+(0.13*s)+')'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(cx,cy,R,0,6.283); ctx.stroke();
       ctx.lineWidth=1;
       var buckets=[[],[],[]];
       for(var l=0;l<links.length;l++){var A=P[links[l][0]],B=P[links[l][1]];
