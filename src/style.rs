@@ -2,6 +2,17 @@
 //! tema gelap default, kartu glass/solid, aksen oranye solid #ff6b00,
 //! font Inter + JetBrains Mono. Mode terang tetap tersedia.
 
+/// Versi CSS dari hash isi — URL stylesheet berubah tiap deploy agar
+/// cache browser/CDN (max-age 86400) tidak menyajikan CSS lama.
+pub fn css_version() -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in CSS.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("{:x}", h)
+}
+
 pub const CSS: &str = r#"
 :root{
   --bg:#0a0a0f; --bg2:#12121a; --bg3:#1a1a2e;
@@ -109,7 +120,7 @@ html[data-theme="light"] .cloud{background:rgba(148,163,184,.12);box-shadow:0 0 
 
 /* ===== Page header ===== */
 .page-header{padding:130px 0 40px;background:var(--bg2);text-align:center}
-.page-header h1{font-size:clamp(2rem,4vw,3rem);font-weight:800;margin-bottom:12px}
+.page-header h1{font-size:clamp(1.7rem,5vw,2.6rem);font-weight:800;line-height:1.2;margin-bottom:12px}
 .page-header p{color:var(--text2);font-size:1.05rem;max-width:600px;margin:0 auto 16px}
 .breadcrumb{display:flex;align-items:center;justify-content:center;gap:10px;font-size:.85rem;color:var(--muted)}
 .breadcrumb a{color:var(--text2)}
@@ -220,7 +231,7 @@ html[data-theme="light"] .cloud{background:rgba(148,163,184,.12);box-shadow:0 0 
 /* Detail / prose / comments */
 .detail{max-width:820px;margin:0 auto}
 .detail .meta{display:flex;flex-wrap:wrap;gap:16px;color:var(--muted);font-size:.85rem;margin:14px 0 26px}
-.detail h1{font-size:clamp(1.6rem,3.5vw,2.4rem);font-weight:800;line-height:1.3}
+.detail h1{font-size:clamp(1.55rem,5.8vw,2.2rem);font-weight:800;line-height:1.22;letter-spacing:-.01em}
 .prose{line-height:1.9;color:var(--text2)}
 .prose h2,.prose h3{color:var(--text);margin:28px 0 14px;font-weight:700}
 .prose p{margin-bottom:16px}
@@ -478,7 +489,7 @@ html[data-theme="light"] .login-back{color:#0052cc}
 
 /* Alias class lama */
 .page-head{padding:130px 0 40px;background:var(--bg2);text-align:center}
-.page-head h1{font-size:clamp(2rem,4vw,3rem);font-weight:800;margin-bottom:12px}
+.page-head h1{font-size:clamp(1.7rem,5vw,2.6rem);font-weight:800;line-height:1.2;margin-bottom:12px}
 .page-head p{color:var(--text2);font-size:1.05rem;max-width:600px;margin:0 auto}
 .filters{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:36px}
 .filters a{padding:10px 22px;background:var(--glass);border:1px solid var(--glass-border);border-radius:50px;color:var(--text2);font-size:.85rem;font-weight:500;transition:var(--transition)}
@@ -491,6 +502,9 @@ html[data-theme="light"] .login-back{color:#0052cc}
 .grid.two{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .mt{margin-top:28px}
 .article{max-width:820px;margin:0 auto}
+.article h1{font-size:clamp(1.6rem,6.4vw,2.3rem);font-weight:800;line-height:1.22;letter-spacing:-.01em;margin:14px 0 12px}
+.article .meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:4px 0 22px;color:var(--muted);font-size:.88rem}
+.article .meta span{display:inline-flex;align-items:center;gap:6px}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:32px}
 @media(max-width:768px){.contact-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.page-head{padding:110px 0 32px}}
 
@@ -502,7 +516,7 @@ html[data-theme="light"] .login-back{color:#0052cc}
 .case-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,12,.18) 0%,rgba(5,5,12,.55) 55%,rgba(5,5,12,.88) 100%)}
 .case-head-inner{position:absolute;left:0;right:0;bottom:0;padding:26px 28px;color:#fff}
 .case-head.no-img .case-head-inner{position:static;color:var(--text)}
-.case-head-inner h1{font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.15;margin:10px 0 8px;color:#fff}
+.case-head-inner h1{font-size:clamp(1.5rem,6vw,2.4rem);line-height:1.18;margin:10px 0 8px;color:#fff;letter-spacing:-.01em}
 .case-head.no-img h1{color:var(--text)}
 .case-short{color:rgba(255,255,255,.85);max-width:640px;margin-bottom:16px}
 .case-head.no-img .case-short{color:var(--text2)}

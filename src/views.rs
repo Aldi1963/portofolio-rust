@@ -83,7 +83,7 @@ pub fn layout_og(
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v={cssv}">
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body>
@@ -139,6 +139,7 @@ document.querySelectorAll('#menu a').forEach(function(a){{a.addEventListener('cl
 </script>
 </body>
 </html>"#,
+        cssv = crate::style::css_version(),
         full_title = esc(&full_title),
         desc = esc(desc),
         og_extra = {

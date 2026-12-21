@@ -32,7 +32,7 @@ pub fn admin_layout(s: &Settings, session: &Session, title: &str, active: &str, 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v={cssv}">
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body class="admin-body">
@@ -109,6 +109,7 @@ document.addEventListener('scroll', function(ev){{
 </body>
 </html>"#,
         title = esc(title),
+        cssv = crate::style::css_version(),
         site = esc(site),
         items = [
             item("dashboard", "/admin", "layout-dashboard", "Dashboard"),
@@ -219,7 +220,7 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v={cssv}">
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';}}catch(e){{document.documentElement.dataset.theme='dark';}}</script>
 </head>
 <body class="admin-body">
@@ -236,6 +237,7 @@ pub fn login_page(s: &Settings, error: &str) -> String {
 </div></div>
 </body>
 </html>"#,
+        cssv = crate::style::css_version(),
         site = esc(site),
         err = err
     )
