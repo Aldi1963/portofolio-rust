@@ -37,6 +37,7 @@ pub const CSS: &str = r#"
   --adm-input:#16233d; --adm-sticky:#0b1220; --adm-sticky-hover:#101a2e;
   --adm-shadow:0 18px 44px rgba(0,0,0,.5); --adm-card-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 30px rgba(0,0,0,.16);
   --adm-focus:0 0 0 3px rgba(0,102,255,.22);
+  --globe-rgb:96,165,250; --globe-strong:147,197,253;
 }
 html[data-theme="light"]{
   --accent:#0052cc; --accent-light:#0047b3; --accent-dark:#0052cc;
@@ -55,6 +56,7 @@ html[data-theme="light"]{
   --adm-shadow:0 18px 44px rgba(15,23,42,.16); --adm-card-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px rgba(15,23,42,.05);
   --nav-bg:rgba(255,255,255,.85); --nav-bg-scrolled:rgba(255,255,255,.95);
   --footer-bg:#fff; --input-bg:#f1f5f9;
+  --globe-rgb:37,99,235; --globe-strong:29,78,216;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
@@ -91,7 +93,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .burger{display:none;background:none;border:none;color:var(--text);cursor:pointer;padding:6px;z-index:10001}
 
 /* ===== Hero ===== */
-.hero{position:relative;padding:118px 0 56px}
+.hero{position:relative;overflow:hidden;padding:118px 0 56px}
+.globe-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.page-head{position:relative;overflow:hidden}
+.page-head .container{position:relative;z-index:2}
 .hero .container{position:relative;z-index:2}
 .hero-grid{display:grid;grid-template-columns:1.12fr .88fr;grid-template-areas:"text photo" "cta photo";gap:20px 52px;align-items:center}
 .hero-grid.solo{grid-template-columns:1fr;grid-template-areas:"text" "cta"}

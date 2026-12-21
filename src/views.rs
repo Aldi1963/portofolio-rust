@@ -7,6 +7,106 @@ use crate::util::{esc, excerpt, format_date_id, render_content, rupiah};
 
 pub type Settings = HashMap<String, String>;
 
+/// Background jaringan globe bergerak (canvas 2D, tanpa library):
+/// titik Fibonacci di permukaan bola + garis antar titik dekat,
+/// proyeksi ortografik, bola besar terpotong tepi layar.
+pub const GLOBE_SCRIPT: &str = r#"<script>
+(function(){
+  var cvs=document.querySelectorAll('.globe-canvas'); if(!cvs.length) return;
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function colors(){
+    var cs=getComputedStyle(document.documentElement);
+    var rgb=(cs.getPropertyValue('--globe-rgb')||'96,165,250').trim();
+    var strong=(cs.getPropertyValue('--globe-strong')||rgb).trim();
+    var light=document.documentElement.getAttribute('data-theme')==='light';
+    return {rgb:rgb,strong:strong,scale:light?0.62:1};
+  }
+  cvs.forEach(function(cv){
+    var ctx=cv.getContext('2d'); if(!ctx) return;
+    var W=0,H=0,DPR=1,pts=[],links=[],yaw=0.6,running=false,raf=0,last=0,visible=true,col=colors();
+    var fpsN=0,fpsT=0;
+    function build(){
+      var N=W<640?150:240, GA=Math.PI*(3-Math.sqrt(5)); pts=[];
+      for(var i=0;i<N;i++){var y=1-(i/(N-1))*2,r=Math.sqrt(Math.max(0,1-y*y)),t=GA*i;
+        pts.push({x:Math.cos(t)*r,y:y,z:Math.sin(t)*r,node:(i%7===0),ph:(i*1.37)%6.283});}
+      links=[];
+      for(var a=0;a<N;a++){var near=[];
+        for(var b=0;b<N;b++){if(b===a)continue;
+          var d=pts[a].x*pts[b].x+pts[a].y*pts[b].y+pts[a].z*pts[b].z;
+          if(d>0.90)near.push({b:b,d:d});}
+        near.sort(function(p,q){return q.d-p.d});
+        for(var k=0;k<Math.min(6,near.length);k++){var j=near[k].b; if(a<j)links.push([a,j]);}
+      }
+    }
+    function resize(){
+      var r=cv.parentElement.getBoundingClientRect();
+      W=Math.max(1,r.width); H=Math.max(1,r.height);
+      DPR=Math.min(window.devicePixelRatio||1,W<640?1.5:2);
+      cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+      build(); if(reduced||!running)draw(0);
+    }
+    function draw(t){
+      var cx=W*0.66, cy=H*0.64, R=Math.max(W,H)*0.80;
+      var tilt=0.38+Math.sin(t*0.00007)*0.05;
+      var cyaw=Math.cos(yaw),syaw=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+      var P=new Array(pts.length);
+      for(var i=0;i<pts.length;i++){var p=pts[i];
+        var x=p.x*cyaw+p.z*syaw, z=-p.x*syaw+p.z*cyaw;
+        var y=p.y*ct-z*st; z=p.y*st+z*ct;
+        P[i]={x:cx+x*R,y:cy-y*R,z:z};}
+      ctx.clearRect(0,0,W,H);
+      var s=col.scale, base=Math.max(0.9,R/330);
+      ctx.lineWidth=1;
+      var buckets=[[],[],[]];
+      for(var l=0;l<links.length;l++){var A=P[links[l][0]],B=P[links[l][1]];
+        var zmin=Math.min(A.z,B.z), zavg=(A.z+B.z)/2;
+        var bk=zmin<0?0:(zavg<0.45?1:2);
+        buckets[bk].push(A,B);}
+      var alphas=[0.05*s,0.16*s,0.30*s];
+      for(var b2=0;b2<3;b2++){if(!buckets[b2].length)continue;
+        ctx.strokeStyle='rgba('+col.rgb+','+alphas[b2]+')'; ctx.beginPath();
+        for(var m=0;m<buckets[b2].length;m+=2){ctx.moveTo(buckets[b2][m].x,buckets[b2][m].y);ctx.lineTo(buckets[b2][m+1].x,buckets[b2][m+1].y);}
+        ctx.stroke();}
+      var db=[[],[],[]];
+      for(var d2=0;d2<P.length;d2++){var q=P[d2],bk2=q.z<0?0:(q.z<0.5?1:2); db[bk2].push(d2);}
+      var da=[0.12*s,0.38*s,0.62*s];
+      for(var b3=0;b3<3;b3++){ctx.fillStyle='rgba('+col.rgb+','+da[b3]+')'; ctx.beginPath();
+        for(var n=0;n<db[b3].length;n++){var i2=db[b3][n],q2=P[i2];
+          var rr=base*(0.7+0.6*Math.max(0,q2.z));
+          if(pts[i2].node){rr*=1.9+0.5*Math.sin(t*0.0016+pts[i2].ph);}
+          ctx.moveTo(q2.x+rr,q2.y); ctx.arc(q2.x,q2.y,rr,0,6.283);}
+        ctx.fill();}
+      ctx.fillStyle='rgba('+col.strong+','+(0.85*s)+')'; ctx.beginPath();
+      for(var n2=0;n2<P.length;n2++){var q3=P[n2]; if(!pts[n2].node||q3.z<0.25)continue;
+        var rr2=base*(1.1+0.35*Math.sin(t*0.0016+pts[n2].ph));
+        ctx.moveTo(q3.x+rr2,q3.y); ctx.arc(q3.x,q3.y,rr2,0,6.283);}
+      ctx.fill();
+    }
+    function frame(t){
+      if(!running)return;
+      var dt=Math.min(50,t-(last||t)); last=t;
+      yaw+=dt*0.00007;
+      draw(t);
+      fpsN++; if(t-fpsT>=1000){window.__globeFps=Math.round(fpsN*1000/(t-fpsT)); fpsN=0; fpsT=t;}
+      raf=requestAnimationFrame(frame);
+    }
+    function start(){if(running||reduced)return; running=true; last=0; raf=requestAnimationFrame(frame);}
+    function stop(){running=false; if(raf)cancelAnimationFrame(raf);}
+    function gate(){if(visible&&!document.hidden)start(); else stop();}
+    resize();
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(es){visible=es[0].isIntersecting; gate();},{threshold:0.02}).observe(cv);
+    }
+    document.addEventListener('visibilitychange',gate);
+    var rz; window.addEventListener('resize',function(){clearTimeout(rz); rz=setTimeout(resize,150);});
+    new MutationObserver(function(){col=colors(); if(reduced||!running)draw(0);})
+      .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    if(reduced){draw(0);} else {gate();}
+  });
+})();
+</script>"#;
+
 fn nav_link(active: &str, key: &str, href: &str, label: &str) -> String {
     let cls = if active == key { " class=\"active\"" } else { "" };
     format!("<a href=\"{}\"{}>{}</a>", href, cls, label)
@@ -354,6 +454,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
     let body = format!(
         r#"
 <section class="hero">
+<canvas class="globe-canvas" aria-hidden="true"></canvas>
 <div class="container"><div class="{hero_grid_cls}">
 <div class="hero-text">
 <p class="hero-greet">Halo Semua 👋, Saya</p>
@@ -406,7 +507,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 </div>
 </div>
 </div></section>
-"#,
+{globe}"#,
         socials = [
             ("social_github", "github", "GitHub"),
             ("social_linkedin", "linkedin", "LinkedIn"),
@@ -434,6 +535,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         owner_title = esc(setting(s, "owner_title", "Software Developer")),
         hero_photo = hero_photo,
         contact_btn = contact_btn,
+        globe = GLOBE_SCRIPT,
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
             stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
@@ -675,7 +777,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
     };
     let body = format!(
         r#"
-<section class="page-head"><div class="container">
+<section class="page-head"><canvas class="globe-canvas" aria-hidden="true"></canvas><div class="container">
 {avatar}
 <h1>Tentang Saya</h1>
 <p><b>{name}</b> — {title}</p>
@@ -717,6 +819,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
   }}else{{items.forEach(function(it){{it.classList.add('in')}})}}
 }})();
 </script>
+{globe}
 </div></section>"#,
         avatar = avatar_html,
         name = esc(setting(s, "owner_name", "Aldi")),
@@ -740,6 +843,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
             .collect::<Vec<_>>()
             .join(""),
         timeline = timeline_html(&experience),
+        globe = GLOBE_SCRIPT,
     );
     layout(s, "Tentang", setting(s, "owner_bio", ""), "about", &body)
 }
