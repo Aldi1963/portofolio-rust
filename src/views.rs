@@ -165,8 +165,19 @@ pub const ANIM_SCRIPT: &str = r#"<script>
           }
         }
       });
-    },{threshold:0.12,rootMargin:'0px 0px -6% 0px'});
+    },{threshold:0,rootMargin:'0px 0px 10% 0px'});
     els.forEach(function(el){io.observe(el);});
+    // Pengaman: elemen yang sudah masuk layar tidak boleh tetap tersembunyi
+    // bila IntersectionObserver gagal memicu (mis. lompat anchor/scroll cepat).
+    var sapu=function(){
+      els.forEach(function(el){
+        if(el.classList.contains('in'))return;
+        var r=el.getBoundingClientRect();
+        if(r.top<window.innerHeight*0.95&&r.bottom>0)el.classList.add('in');
+      });
+    };
+    window.addEventListener('scroll',sapu,{passive:true});
+    setTimeout(sapu,600);setTimeout(sapu,1800);
   } else {
     els.forEach(function(el){el.classList.add('in');});
   }
@@ -368,8 +379,10 @@ window.addEventListener('scroll',function(){{
 }});
 document.querySelectorAll('#menu a').forEach(function(a){{a.addEventListener('click',function(){{document.getElementById('menu').classList.remove('open')}})}});
 </script>
+{anim}
 </body>
 </html>"#,
+        anim = ANIM_SCRIPT,
         cssv = crate::style::css_version(),
         full_title = esc(&full_title),
         desc = esc(desc),
@@ -669,7 +682,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 </div>
 </div>
 </div></section>
-{globe}{anim}"#,
+{globe}"#,
         socials = [
             ("social_github", "github", "GitHub"),
             ("social_linkedin", "linkedin", "LinkedIn"),
@@ -697,7 +710,6 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         owner_title = esc(setting(s, "owner_title", "Software Developer")),
         contact_btn = contact_btn,
         globe = GLOBE_SCRIPT,
-        anim = ANIM_SCRIPT,
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
             stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
@@ -976,7 +988,7 @@ pub fn about(conn: &Connection, s: &Settings) -> String {
   }})}});
   var items=document.querySelectorAll('.tl2-item');
   if('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){{
-    var io=new IntersectionObserver(function(es){{es.forEach(function(e){{if(e.isIntersecting){{e.target.classList.add('in');io.unobserve(e.target)}}}})}},{{threshold:.12}});
+    var io=new IntersectionObserver(function(es){{es.forEach(function(e){{if(e.isIntersecting){{e.target.classList.add('in');io.unobserve(e.target)}}}})}},{{threshold:0,rootMargin:'0px 0px 10% 0px'}});
     items.forEach(function(it,i){{it.style.transitionDelay=(i%3)*90+'ms';io.observe(it)}});
   }}else{{items.forEach(function(it){{it.classList.add('in')}})}}
 }})();

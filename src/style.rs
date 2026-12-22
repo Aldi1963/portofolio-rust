@@ -589,7 +589,8 @@ html[data-theme="light"] .btn.small.danger-btn:hover{background:rgba(220,38,38,.
 .tl-tab.active,.tl-tab:hover{background:var(--accent-btn);color:#fff;border-color:var(--accent)}
 .timeline2{position:relative;max-width:800px;margin:0 auto;padding-left:44px}
 .timeline2::before{content:'';position:absolute;left:16px;top:6px;bottom:6px;width:1px;background:var(--accent-line)}
-.tl2-item{position:relative;margin-bottom:26px;opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
+.tl2-item{position:relative;margin-bottom:26px;transition:opacity .55s ease,transform .55s ease}
+.js-anim .tl2-item{opacity:0;transform:translateY(18px)}
 .tl2-item.in{opacity:1;transform:none}
 .tl2-marker{position:absolute;left:-44px;top:20px;width:34px;height:34px;border-radius:50%;background:var(--accent-btn);display:flex;align-items:center;justify-content:center;color:#fff;z-index:2;border:2px solid var(--bg);box-shadow:0 4px 14px rgba(0,102,255,.28)}
 .tl2-marker.current::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:1px solid var(--accent-line);opacity:.55;animation:tlpulse 1.8s ease-out infinite}
