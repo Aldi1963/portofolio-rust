@@ -136,16 +136,61 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);opacity:0}
 .js-anim .caret{animation:kedip 1s steps(1) infinite}
 @keyframes kedip{0%,55%{opacity:1}56%,100%{opacity:0}}
-.js-anim .card,.js-anim .stat,.js-anim .section-head,.js-anim .skills-card,.js-anim .cta-card,.js-anim .service{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.22,1,.36,1),transform .65s cubic-bezier(.22,1,.36,1),border-color .3s,box-shadow .3s}
-.js-anim .card.in,.js-anim .stat.in,.js-anim .section-head.in,.js-anim .skills-card.in,.js-anim .cta-card.in,.js-anim .service.in{opacity:1;transform:none}
+.js-anim .card,.js-anim .stat,.js-anim .section-head,.js-anim .skills-card,.js-anim .cta-card,.js-anim .service,.js-anim .skill,.js-anim .info-card{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.22,1,.36,1),transform .65s cubic-bezier(.22,1,.36,1),border-color .3s,box-shadow .3s}
+.js-anim .card.in,.js-anim .stat.in,.js-anim .section-head.in,.js-anim .skills-card.in,.js-anim .cta-card.in,.js-anim .service.in,.js-anim .skill.in,.js-anim .info-card.in{opacity:1;transform:none}
 .js-anim .card.in:hover{transform:translateY(-6px)}
 .js-anim .skill-row .bar i{transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
 .js-anim .skills-card.in .skill-row .bar i,.js-anim .skill-row.in .bar i{transform:scaleX(1)}
 @media (prefers-reduced-motion: reduce){
   .hero h1 .ltr,.hero-greet,.hero-role,.hero .desc,.hero-cta,.wave,.caret{animation:none!important;opacity:1!important}
-  .card,.stat,.section-head,.skills-card,.cta-card,.service{opacity:1!important;transform:none!important}
+  .card,.stat,.section-head,.skills-card,.cta-card,.service,.skill,.info-card{opacity:1!important;transform:none!important}
   .skill-row .bar i{transform:none!important}
   html{scroll-behavior:auto}
+}
+
+/* ===== Lapisan animasi penuh (hidup tapi ringan) ===== */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vt-keluar .18s ease both}
+::view-transition-new(root){animation:vt-masuk .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes vt-keluar{to{opacity:0}}
+@keyframes vt-masuk{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main,footer.site{position:relative;z-index:1}
+.js-anim main{animation:halaman-masuk .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes halaman-masuk{from{opacity:0}to{opacity:1}}
+body.page-leaving main,body.page-leaving footer.site{opacity:0;transform:translateY(8px);transition:opacity .17s ease,transform .17s ease}
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:10002;background:transparent;pointer-events:none}
+.scroll-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-btn),var(--accent-light));transform:scaleX(0);transform-origin:left}
+/* Aurora latar: dua pendaran biru melayang sangat pelan (transform saja). */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(38% 30% at 18% 12%,rgba(0,102,255,.10),transparent 70%),radial-gradient(34% 28% at 84% 78%,rgba(91,157,255,.09),transparent 70%)}
+.particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.hero-grid{transition:transform .35s cubic-bezier(.22,1,.36,1);will-change:transform}
+.hero .container{will-change:transform,opacity}
+/* Marquee teknologi */
+.marquee{overflow:hidden;padding:6px 0 26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee-track{display:flex;width:max-content;will-change:transform}
+.js-anim .marquee-track{animation:marquee-jalan 30s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+@keyframes marquee-jalan{to{transform:translateX(-50%)}}
+.marquee-item{display:inline-flex;align-items:center;gap:26px;padding-right:26px;font-family:var(--mono);font-size:.92rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.marquee-item i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.55;flex:none}
+/* Shine kartu mengikuti kursor */
+.card{--mx:50%;--my:50%}
+.card::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+  background:radial-gradient(420px circle at var(--mx) var(--my),rgba(91,157,255,.16),transparent 65%)}
+.card:hover::after{opacity:1}
+.card .thumb img{will-change:transform}
+/* Kursor cincin desktop (kursor asli tetap tampil) */
+.cursor-ring{position:fixed;top:0;left:0;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--accent);opacity:0;pointer-events:none;z-index:10003;transition:width .22s,height .22s,border-color .22s,background .22s,opacity .3s}
+.cursor-ring.hot{width:52px;height:52px;background:rgba(0,102,255,.07)}
+.cursor-dot{position:fixed;top:0;left:0;width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:0;pointer-events:none;z-index:10003;transition:opacity .3s}
+@media (pointer:coarse){.cursor-ring,.cursor-dot{display:none}}
+@media (prefers-reduced-motion: reduce){
+  .marquee-track{animation:none!important;flex-wrap:wrap;width:auto}
+  body::before{animation:none!important}
+  main{animation:none!important}
+  .cursor-ring,.cursor-dot,.particle-canvas{display:none!important}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
 
 /* ===== Stats ===== */

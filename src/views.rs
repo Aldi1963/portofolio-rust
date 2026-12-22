@@ -24,9 +24,22 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
   cvs.forEach(function(cv){
     var ctx=cv.getContext('2d'); if(!ctx) return;
     var W=0,H=0,DPR=1,pts=[],links=[],yaw=0.6,running=false,raf=0,last=0,visible=true,col=colors();
+    // Reaksi kursor/sentuh: target -1..1, dikejar halus (lerp) di frame.
+    var tx=0,ty=0,px=0,py=0;
+    if(!reduced){
+      var host=cv.parentElement;
+      var aim=function(clientX,clientY){
+        var r=host.getBoundingClientRect(); if(!r.width||!r.height)return;
+        tx=Math.max(-1,Math.min(1,((clientX-r.left)/r.width-0.5)*2));
+        ty=Math.max(-1,Math.min(1,((clientY-r.top)/r.height-0.5)*2));
+      };
+      host.addEventListener('pointermove',function(e){aim(e.clientX,e.clientY);},{passive:true});
+      host.addEventListener('touchmove',function(e){if(e.touches[0])aim(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+      host.addEventListener('pointerleave',function(){tx=0;ty=0;});
+    }
     var fpsN=0,fpsT=0;
     function build(){
-      var N=W<640?180:280, GA=Math.PI*(3-Math.sqrt(5)); pts=[];
+      var N=W<640?170:220, GA=Math.PI*(3-Math.sqrt(5)); pts=[];
       for(var i=0;i<N;i++){var y=1-(i/(N-1))*2,r=Math.sqrt(Math.max(0,1-y*y)),t=GA*i;
         pts.push({x:Math.cos(t)*r,y:y,z:Math.sin(t)*r,node:(i%7===0),ph:(i*1.37)%6.283});}
       links=[];
@@ -35,7 +48,7 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
           var d=pts[a].x*pts[b].x+pts[a].y*pts[b].y+pts[a].z*pts[b].z;
           if(d>0.90)near.push({b:b,d:d});}
         near.sort(function(p,q){return q.d-p.d});
-        for(var k=0;k<Math.min(6,near.length);k++){var j=near[k].b; if(a<j)links.push([a,j]);}
+        for(var k=0;k<Math.min(5,near.length);k++){var j=near[k].b; if(a<j)links.push([a,j]);}
       }
     }
     function resize(){
@@ -47,8 +60,8 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
       build(); if(reduced||!running)draw(0);
     }
     function draw(t){
-      var cx=W*0.68, cy=H*0.62, R=Math.hypot(W,H)*0.52;
-      var tilt=0.38+Math.sin(t*0.00007)*0.05;
+      var cx=W*0.68+px*W*0.035, cy=H*0.62+py*H*0.05, R=Math.hypot(W,H)*0.52;
+      var tilt=0.38+Math.sin(t*0.00007)*0.05+py*0.14;
       var cyaw=Math.cos(yaw),syaw=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
       var P=new Array(pts.length);
       for(var i=0;i<pts.length;i++){var p=pts[i];
@@ -88,7 +101,8 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
     function frame(t){
       if(!running)return;
       var dt=Math.min(50,t-(last||t)); last=t;
-      yaw+=dt*0.00007;
+      px+=(tx-px)*0.045; py+=(ty-py)*0.045;
+      yaw+=dt*(0.00007+px*0.00022);
       draw(t);
       fpsN++; if(t-fpsT>=1000){window.__globeFps=Math.round(fpsN*1000/(t-fpsT)); fpsN=0; fpsT=t;}
       raf=requestAnimationFrame(frame);
@@ -109,12 +123,28 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
 })();
 </script>"#;
 
-/// Animasi ringan beranda: peran berganti (efek ketik), kartu/statistik/skill
-/// muncul bertahap saat scroll, angka statistik menghitung naik, tombol hero
-/// magnetik halus. Semua mati bila prefers-reduced-motion.
+/// Animasi penuh situs (tetap ringan, tanpa library): peran berganti efek
+/// ketik, reveal scroll, angka statistik + persen skill menghitung, partikel
+/// latar, parallax hero, kartu tilt 3D + shine, tombol magnetik, kursor
+/// cincin desktop, scroll progress, transisi halaman. Semua dekoratif mati
+/// bila prefers-reduced-motion; scroll progress tetap jalan (indikator).
 pub const ANIM_SCRIPT: &str = r#"<script>
 (function(){
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine=window.matchMedia('(pointer: fine)').matches;
+  // Scroll progress (indikator fungsional: tetap tampil saat reduced).
+  var bar=document.querySelector('.scroll-progress i');
+  if(bar){
+    var ticking=false;
+    var updBar=function(){
+      ticking=false;
+      var max=document.documentElement.scrollHeight-window.innerHeight;
+      var p=max>0?Math.min(1,window.scrollY/max):0;
+      bar.style.transform='scaleX('+p+')';
+    };
+    window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(updBar);}},{passive:true});
+    window.addEventListener('resize',updBar); updBar();
+  }
   if(reduced) return;
   // Peran berganti teks dengan efek ketik.
   var role=document.querySelector('.role-rot');
@@ -136,35 +166,40 @@ pub const ANIM_SCRIPT: &str = r#"<script>
       })();
     }
   }
+  // Hitung naik sekali (statistik + persen skill).
+  function countUp(el,target,suf){
+    if(!el||el.dataset.counted)return; el.dataset.counted='1';
+    var t0=null;
+    (function step(t){
+      if(!t0)t0=t;
+      var p=Math.min(1,(t-t0)/1100), ease=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*ease)+suf;
+      if(p<1)requestAnimationFrame(step);
+    })(performance.now());
+  }
   // Muncul bertahap saat scroll (stagger per induk).
-  var sel='.card,.stat,.section-head,.skills-card,.cta-card,.skill-row,.service';
+  var sel='.card,.stat,.section-head,.skills-card,.cta-card,.skill-row,.service,.skill,.info-card';
   var els=[].slice.call(document.querySelectorAll(sel));
+  function reveal(el){
+    if(el.classList.contains('in'))return;
+    var sibs=el.parentElement?[].slice.call(el.parentElement.children).filter(function(x){return x.matches(sel);}):[];
+    var delay=Math.min(Math.max(sibs.indexOf(el),0),7)*80;
+    el.style.transitionDelay=delay+'ms';
+    el.classList.add('in');
+    setTimeout(function(){el.style.transitionDelay='';},750+delay);
+    if(el.classList.contains('stat')){
+      var b=el.querySelector('b');
+      if(b){var m=b.textContent.match(/^(\d+)(\+?)$/); if(m)countUp(b,+m[1],m[2]);}
+    }
+    var pct=el.querySelector?el.querySelector('.skill-pct,.skill .head span'):null;
+    if(el.classList.contains('skill-row')||el.classList.contains('skills-card')||el.classList.contains('skill')){
+      (el.classList.contains('skills-card')?[].slice.call(el.querySelectorAll('.skill-pct')):(pct?[pct]:[]))
+        .forEach(function(p){var mm=p.textContent.match(/^(\d+)%$/); if(mm)countUp(p,+mm[1],'%');});
+    }
+  }
   if('IntersectionObserver' in window && els.length){
     var io=new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if(!e.isIntersecting) return;
-        var el=e.target; io.unobserve(el);
-        var sibs=[].slice.call(el.parentElement.children).filter(function(x){return x.matches(sel);});
-        var delay=Math.min(sibs.indexOf(el),7)*80;
-        el.style.transitionDelay=delay+'ms';
-        el.classList.add('in');
-        setTimeout(function(){el.style.transitionDelay='';},750+delay);
-        // Angka statistik menghitung naik sekali.
-        var b=el.querySelector&&el.classList.contains('stat')?el.querySelector('b'):null;
-        if(b&&!b.dataset.counted){
-          b.dataset.counted='1';
-          var m=b.textContent.match(/^(\d+)(\+?)$/);
-          if(m){
-            var target=+m[1], suf=m[2], t0=null;
-            (function step(t){
-              if(!t0)t0=t;
-              var p=Math.min(1,(t-t0)/1100), ease=1-Math.pow(1-p,3);
-              b.textContent=Math.round(target*ease)+suf;
-              if(p<1)requestAnimationFrame(step);
-            })(performance.now());
-          }
-        }
-      });
+      entries.forEach(function(e){ if(e.isIntersecting){io.unobserve(e.target); reveal(e.target);} });
     },{threshold:0,rootMargin:'0px 0px 10% 0px'});
     els.forEach(function(el){io.observe(el);});
     // Pengaman: elemen yang sudah masuk layar tidak boleh tetap tersembunyi
@@ -173,17 +208,98 @@ pub const ANIM_SCRIPT: &str = r#"<script>
       els.forEach(function(el){
         if(el.classList.contains('in'))return;
         var r=el.getBoundingClientRect();
-        if(r.top<window.innerHeight*0.95&&r.bottom>0)el.classList.add('in');
+        if(r.top<window.innerHeight*0.95&&r.bottom>0)reveal(el);
       });
     };
     window.addEventListener('scroll',sapu,{passive:true});
     setTimeout(sapu,600);setTimeout(sapu,1800);
   } else {
-    els.forEach(function(el){el.classList.add('in');});
+    els.forEach(reveal);
   }
-  // Tombol hero magnetik halus (pointer presisi saja).
-  if(window.matchMedia('(pointer: fine)').matches){
-    document.querySelectorAll('.hero-buttons .btn').forEach(function(btn){
+  // Partikel latar halus: canvas tetap, DPR 1, maks ~30fps, jeda saat tab
+  // tersembunyi. Jumlah kecil di HP agar tidak berat.
+  (function(){
+    var cv=document.createElement('canvas');
+    cv.className='particle-canvas'; cv.setAttribute('aria-hidden','true');
+    document.body.appendChild(cv);
+    var ctx=cv.getContext('2d'); if(!ctx)return;
+    var W=0,H=0,parts=[],last=0,raf=0;
+    function colors(){
+      var cs=getComputedStyle(document.documentElement);
+      return (cs.getPropertyValue('--globe-rgb')||'96,165,250').trim();
+    }
+    var rgb=colors();
+    function build(){
+      W=window.innerWidth; H=window.innerHeight;
+      cv.width=W; cv.height=H;
+      var N=W<640?18:30; parts=[];
+      for(var i=0;i<N;i++)parts.push({
+        x:Math.random()*W, y:Math.random()*H,
+        r:0.8+Math.random()*1.7, s:0.08+Math.random()*0.22,
+        drift:(Math.random()-0.5)*0.12, ph:Math.random()*6.283
+      });
+    }
+    function frame(t){
+      raf=requestAnimationFrame(frame);
+      if(document.hidden||t-last<42)return;
+      last=t;
+      ctx.clearRect(0,0,W,H);
+      for(var i=0;i<parts.length;i++){var p=parts[i];
+        p.y-=p.s; p.x+=p.drift+Math.sin(t*0.0006+p.ph)*0.08;
+        if(p.y<-4){p.y=H+4;p.x=Math.random()*W;}
+        if(p.x<-4)p.x=W+4; if(p.x>W+4)p.x=-4;
+        var a=0.10+0.13*(0.5+0.5*Math.sin(t*0.001+p.ph));
+        ctx.fillStyle='rgba('+rgb+','+a.toFixed(3)+')';
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283); ctx.fill();
+      }
+    }
+    build(); raf=requestAnimationFrame(frame);
+    var rz; window.addEventListener('resize',function(){clearTimeout(rz); rz=setTimeout(build,180);});
+    new MutationObserver(function(){rgb=colors();})
+      .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  })();
+  // Parallax hero: isi melambat + memudar saat scroll, bergeser halus
+  // mengikuti kursor (desktop).
+  (function(){
+    var hero=document.querySelector('.hero'); if(!hero)return;
+    var inner=hero.querySelector('.container'), grid=hero.querySelector('.hero-grid');
+    var ticking=false;
+    var onScroll=function(){
+      ticking=false;
+      var y=window.scrollY, h=hero.offsetHeight||1;
+      if(y>h+80)return;
+      var p=Math.min(1,y/h);
+      if(inner){inner.style.transform='translateY('+(y*0.16).toFixed(1)+'px)'; inner.style.opacity=String(1-p*0.55);}
+    };
+    window.addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(onScroll);}},{passive:true});
+    if(fine&&grid){
+      hero.addEventListener('pointermove',function(e){
+        var r=hero.getBoundingClientRect();
+        var dx=(e.clientX-r.left)/r.width-0.5, dy=(e.clientY-r.top)/r.height-0.5;
+        grid.style.transform='translate('+(dx*-10).toFixed(1)+'px,'+(dy*-7).toFixed(1)+'px)';
+      },{passive:true});
+      hero.addEventListener('pointerleave',function(){grid.style.transform='';});
+    }
+  })();
+  // Kartu tilt 3D + shine mengikuti kursor (desktop saja).
+  if(fine){
+    document.querySelectorAll('.card').forEach(function(card){
+      card.addEventListener('pointermove',function(e){
+        if(e.pointerType!=='mouse')return;
+        var r=card.getBoundingClientRect();
+        var dx=(e.clientX-r.left)/r.width, dy=(e.clientY-r.top)/r.height;
+        card.style.setProperty('--mx',(dx*100).toFixed(1)+'%');
+        card.style.setProperty('--my',(dy*100).toFixed(1)+'%');
+        card.style.transition='transform .16s ease-out,border-color .3s,box-shadow .3s';
+        card.style.transform='perspective(900px) rotateX('+((0.5-dy)*7).toFixed(2)+'deg) rotateY('+((dx-0.5)*9).toFixed(2)+'deg) translateY(-6px)';
+      });
+      card.addEventListener('pointerleave',function(){
+        card.style.transition='transform .45s cubic-bezier(.22,1,.36,1),border-color .3s,box-shadow .3s';
+        card.style.transform='';
+      });
+    });
+    // Tombol magnetik halus (semua .btn).
+    document.querySelectorAll('.btn').forEach(function(btn){
       btn.addEventListener('mousemove',function(ev){
         var r=btn.getBoundingClientRect();
         var dx=(ev.clientX-r.left-r.width/2)/r.width, dy=(ev.clientY-r.top-r.height/2)/r.height;
@@ -191,7 +307,45 @@ pub const ANIM_SCRIPT: &str = r#"<script>
       });
       btn.addEventListener('mouseleave',function(){btn.style.transform='';});
     });
+    // Kursor cincin ringan mengikuti dengan jeda halus; membesar di tautan.
+    (function(){
+      var ring=document.createElement('div'); ring.className='cursor-ring'; ring.setAttribute('aria-hidden','true');
+      var dot=document.createElement('div'); dot.className='cursor-dot'; dot.setAttribute('aria-hidden','true');
+      document.body.appendChild(ring); document.body.appendChild(dot);
+      var mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my,shown=false;
+      document.addEventListener('mousemove',function(e){
+        mx=e.clientX; my=e.clientY;
+        dot.style.transform='translate('+(mx-2.5)+'px,'+(my-2.5)+'px)';
+        if(!shown){shown=true; ring.style.opacity='1'; dot.style.opacity='1';}
+        var hot=e.target.closest&&e.target.closest('a,button,summary,input,select,textarea,.card');
+        ring.classList.toggle('hot',!!hot);
+      },{passive:true});
+      document.addEventListener('mouseleave',function(){shown=false; ring.style.opacity='0'; dot.style.opacity='0';});
+      var looping=false;
+      function loop(){
+        rx+=(mx-rx)*0.16; ry+=(my-ry)*0.16;
+        ring.style.transform='translate('+(rx-ring.offsetWidth/2)+'px,'+(ry-ring.offsetHeight/2)+'px)';
+        if(Math.abs(mx-rx)>0.4||Math.abs(my-ry)>0.4){requestAnimationFrame(loop);}
+        else{looping=false;}
+      }
+      document.addEventListener('mousemove',function(){
+        if(!looping){looping=true;requestAnimationFrame(loop);}
+      },{passive:true});
+    })();
   }
+  // Transisi antar halaman: pudar keluar singkat sebelum navigasi internal.
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target.closest&&e.target.closest('a[href]'); if(!a)return;
+    if(a.target==='_blank'||a.hasAttribute('download'))return;
+    var url;
+    try{url=new URL(a.href,location.href);}catch(err){return;}
+    if(url.origin!==location.origin)return;
+    if(url.pathname===location.pathname&&url.hash)return;
+    e.preventDefault();
+    document.body.classList.add('page-leaving');
+    setTimeout(function(){location.href=url.href;},170);
+  });
 })();
 </script>"#;
 
@@ -329,6 +483,7 @@ pub fn layout_og(
 <script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}try{{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-anim');}}catch(e){{}}</script>
 </head>
 <body>
+<div class="scroll-progress" aria-hidden="true"><i></i></div>
 <header class="nav" id="navbar"><div class="container nav-inner">
 <a class="logo" href="/">{owner}<span>.</span></a>
 <button class="burger" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Menu">{burger}</button>
@@ -627,6 +782,23 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         )
     };
 
+    // Marquee teknologi berjalan: nama skill nyata dari DB + tumpukan inti.
+    let mut tech_names: Vec<String> = skills
+        .iter()
+        .map(|r| v_str(r, "name"))
+        .filter(|n| !n.trim().is_empty())
+        .collect();
+    for extra in ["Rust", "Go", "Next.js", "MySQL", "Redis", "Docker", "Telegram Bot", "QRIS"] {
+        if !tech_names.iter().any(|n| n.eq_ignore_ascii_case(extra)) {
+            tech_names.push(extra.to_string());
+        }
+    }
+    let marquee = tech_names
+        .iter()
+        .map(|n| format!("<span class=\"marquee-item\">{}<i aria-hidden=\"true\"></i></span>", esc(n)))
+        .collect::<Vec<_>>()
+        .join("");
+
     let body = format!(
         r#"
 <section class="hero">
@@ -651,6 +823,8 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 <section class="stats-section"><div class="container">
 <div class="stats">{stats}</div>
 </div></section>
+
+<div class="marquee" aria-label="Teknologi yang dipakai"><div class="marquee-track">{marquee}{marquee}</div></div>
 
 <section class="block"><div class="container">
 <div class="section-head"><div class="kicker">Portofolio</div><h2>Proyek Pilihan</h2>
@@ -710,6 +884,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         owner_title = esc(setting(s, "owner_title", "Software Developer")),
         contact_btn = contact_btn,
         globe = GLOBE_SCRIPT,
+        marquee = marquee,
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
             stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
