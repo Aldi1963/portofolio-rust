@@ -117,6 +117,37 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .social-link{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--glass);border:1px solid var(--glass-border);color:var(--text2);transition:var(--transition)}
 .social-link:hover{background:var(--accent-btn);color:#fff;transform:translateY(-3px);border-color:var(--accent-btn)}
 
+/* ===== Animasi hero & reveal (mati saat prefers-reduced-motion) ===== */
+.hero h1 .ltr{display:inline-block}
+.js-anim .hero h1 .ltr{opacity:0;animation:ltr-naik .65s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(120ms + var(--i)*55ms)}
+@keyframes ltr-naik{from{opacity:0;transform:translateY(.45em) rotate(4deg);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+.js-anim .hero-greet,.js-anim .hero-role,.js-anim .hero .desc,.js-anim .hero-cta{opacity:0;animation:naik-halus .7s cubic-bezier(.22,1,.36,1) forwards}
+.js-anim .hero-greet{animation-delay:.05s}
+.js-anim .hero-role{animation-delay:.85s}
+.js-anim .hero .desc{animation-delay:1s}
+.js-anim .hero-cta{animation-delay:1.15s}
+@keyframes naik-halus{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.wave{display:inline-block;transform-origin:70% 70%}
+.js-anim .wave{animation:lambai 1.6s ease-in-out .4s 3}
+@keyframes lambai{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-8deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-4deg)}}
+.role-rot{font-weight:600;color:var(--text)}
+.hero-role{min-height:1.55em}
+@media (max-width:640px){.hero-role{min-height:3.1em}}
+.caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);opacity:0}
+.js-anim .caret{animation:kedip 1s steps(1) infinite}
+@keyframes kedip{0%,55%{opacity:1}56%,100%{opacity:0}}
+.js-anim .card,.js-anim .stat,.js-anim .section-head,.js-anim .skills-card,.js-anim .cta-card,.js-anim .service{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.22,1,.36,1),transform .65s cubic-bezier(.22,1,.36,1),border-color .3s,box-shadow .3s}
+.js-anim .card.in,.js-anim .stat.in,.js-anim .section-head.in,.js-anim .skills-card.in,.js-anim .cta-card.in,.js-anim .service.in{opacity:1;transform:none}
+.js-anim .card.in:hover{transform:translateY(-6px)}
+.js-anim .skill-row .bar i{transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.22,1,.36,1)}
+.js-anim .skills-card.in .skill-row .bar i,.js-anim .skill-row.in .bar i{transform:scaleX(1)}
+@media (prefers-reduced-motion: reduce){
+  .hero h1 .ltr,.hero-greet,.hero-role,.hero .desc,.hero-cta,.wave,.caret{animation:none!important;opacity:1!important}
+  .card,.stat,.section-head,.skills-card,.cta-card,.service{opacity:1!important;transform:none!important}
+  .skill-row .bar i{transform:none!important}
+  html{scroll-behavior:auto}
+}
+
 /* ===== Stats ===== */
 .stats-section{padding:40px 0}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}

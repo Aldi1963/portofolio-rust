@@ -109,6 +109,81 @@ pub const GLOBE_SCRIPT: &str = r#"<script>
 })();
 </script>"#;
 
+/// Animasi ringan beranda: peran berganti (efek ketik), kartu/statistik/skill
+/// muncul bertahap saat scroll, angka statistik menghitung naik, tombol hero
+/// magnetik halus. Semua mati bila prefers-reduced-motion.
+pub const ANIM_SCRIPT: &str = r#"<script>
+(function(){
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced) return;
+  // Peran berganti teks dengan efek ketik.
+  var role=document.querySelector('.role-rot');
+  if(role){
+    var roles=(role.getAttribute('data-roles')||'').split('|').filter(Boolean);
+    if(roles.length>1){
+      var ri=0, ci=roles[0].length, del=false;
+      role.textContent=roles[0];
+      (function tick(){
+        var word=roles[ri], wait;
+        if(!del){
+          if(ci<word.length){ci++; role.textContent=word.slice(0,ci); wait=55;}
+          else {del=true; wait=2100;}
+        } else {
+          if(ci>0){ci--; role.textContent=word.slice(0,ci); wait=28;}
+          else {del=false; ri=(ri+1)%roles.length; wait=350;}
+        }
+        setTimeout(tick,wait);
+      })();
+    }
+  }
+  // Muncul bertahap saat scroll (stagger per induk).
+  var sel='.card,.stat,.section-head,.skills-card,.cta-card,.skill-row,.service';
+  var els=[].slice.call(document.querySelectorAll(sel));
+  if('IntersectionObserver' in window && els.length){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(!e.isIntersecting) return;
+        var el=e.target; io.unobserve(el);
+        var sibs=[].slice.call(el.parentElement.children).filter(function(x){return x.matches(sel);});
+        var delay=Math.min(sibs.indexOf(el),7)*80;
+        el.style.transitionDelay=delay+'ms';
+        el.classList.add('in');
+        setTimeout(function(){el.style.transitionDelay='';},750+delay);
+        // Angka statistik menghitung naik sekali.
+        var b=el.querySelector&&el.classList.contains('stat')?el.querySelector('b'):null;
+        if(b&&!b.dataset.counted){
+          b.dataset.counted='1';
+          var m=b.textContent.match(/^(\d+)(\+?)$/);
+          if(m){
+            var target=+m[1], suf=m[2], t0=null;
+            (function step(t){
+              if(!t0)t0=t;
+              var p=Math.min(1,(t-t0)/1100), ease=1-Math.pow(1-p,3);
+              b.textContent=Math.round(target*ease)+suf;
+              if(p<1)requestAnimationFrame(step);
+            })(performance.now());
+          }
+        }
+      });
+    },{threshold:0.12,rootMargin:'0px 0px -6% 0px'});
+    els.forEach(function(el){io.observe(el);});
+  } else {
+    els.forEach(function(el){el.classList.add('in');});
+  }
+  // Tombol hero magnetik halus (pointer presisi saja).
+  if(window.matchMedia('(pointer: fine)').matches){
+    document.querySelectorAll('.hero-buttons .btn').forEach(function(btn){
+      btn.addEventListener('mousemove',function(ev){
+        var r=btn.getBoundingClientRect();
+        var dx=(ev.clientX-r.left-r.width/2)/r.width, dy=(ev.clientY-r.top-r.height/2)/r.height;
+        btn.style.transform='translate('+(dx*6).toFixed(1)+'px,'+(dy*4-2).toFixed(1)+'px)';
+      });
+      btn.addEventListener('mouseleave',function(){btn.style.transform='';});
+    });
+  }
+})();
+</script>"#;
+
 fn nav_link(active: &str, key: &str, href: &str, label: &str) -> String {
     let cls = if active == key { " class=\"active\"" } else { "" };
     format!("<a href=\"{}\"{}>{}</a>", href, cls, label)
@@ -240,7 +315,7 @@ pub fn layout_og(
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css?v={cssv}">
-<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}</script>
+<script>try{{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light';}}catch(e){{document.documentElement.dataset.theme='light';}}try{{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-anim');}}catch(e){{}}</script>
 </head>
 <body>
 <header class="nav" id="navbar"><div class="container nav-inner">
@@ -496,9 +571,27 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 
     // Hero model sapaan: "Halo Semua 👋, Saya" + nama besar + baris peran.
     let owner_name = setting(s, "owner_name", "Aldi Irawan");
+    // Nama muncul per huruf (stagger CSS); pembaca layar membaca aria-label utuh.
+    let letters = |word: &str, start: usize| -> String {
+        word.chars()
+            .enumerate()
+            .map(|(i, c)| {
+                format!(
+                    "<span class=\"ltr\" style=\"--i:{}\" aria-hidden=\"true\">{}</span>",
+                    start + i,
+                    esc(&c.to_string())
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("")
+    };
     let hero_name = match owner_name.split_once(' ') {
-        Some((first, rest)) => format!("{}<br>{}", esc(first), esc(rest)),
-        None => esc(owner_name),
+        Some((first, rest)) => format!(
+            "{}<br>{}",
+            letters(first, 0),
+            letters(rest, first.chars().count() + 1)
+        ),
+        None => letters(owner_name, 0),
     };
     // Hero beranda tanpa foto profil — foto hanya tampil di halaman Tentang.
     let wa_num = setting(s, "whatsapp_number", "");
@@ -527,9 +620,9 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 <canvas class="globe-canvas" aria-hidden="true"></canvas>
 <div class="container"><div class="hero-grid">
 <div class="hero-text">
-<p class="hero-greet">Halo Semua 👋, Saya</p>
-<h1>{hero_name}</h1>
-<p class="hero-role">{owner_title} <a href="https://clidi.net" target="_blank" rel="noopener">Clipku Market (clidi.net)</a></p>
+<p class="hero-greet">Halo Semua <span class="wave" aria-hidden="true">👋</span>, Saya</p>
+<h1 aria-label="{owner_name}">{hero_name}</h1>
+<p class="hero-role"><span class="role-rot" data-roles="{owner_title}|Marketplace Builder|Payment Gateway Builder|UMKM App Builder">{owner_title}</span><span class="caret" aria-hidden="true"></span> <a href="https://clidi.net" target="_blank" rel="noopener">Clipku Market (clidi.net)</a></p>
 <p class="desc">{hero_desc}</p>
 </div>
 <div class="hero-cta">
@@ -576,7 +669,7 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
 </div>
 </div>
 </div></section>
-{globe}"#,
+{globe}{anim}"#,
         socials = [
             ("social_github", "github", "GitHub"),
             ("social_linkedin", "linkedin", "LinkedIn"),
@@ -600,9 +693,11 @@ pub fn home(conn: &Connection, s: &Settings) -> String {
         .collect::<Vec<_>>()
         .join(""),
         hero_name = hero_name,
+        owner_name = esc(owner_name),
         owner_title = esc(setting(s, "owner_title", "Software Developer")),
         contact_btn = contact_btn,
         globe = GLOBE_SCRIPT,
+        anim = ANIM_SCRIPT,
         hero_desc = esc(setting(s, "hero_description", "")),
         stats = [
             stat("folder-git-2", "stats_projects", "Proyek Dibangun"),
